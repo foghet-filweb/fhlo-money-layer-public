@@ -1,0 +1,68 @@
+The tight reconcile guard: proof record, 25 December 2026
+Code at 69bce2d, branch kernel-split. No chain was used and nothing was sent to Sepolia.
+
+1. python3 -I tools/reconcile-eval.py (the real agent in urbit eval, a pretend chain)
+
+-- 1. a permit in use
+PASS  two permits out, neither used: W1 is whole and agrees
+PASS  one is used: W1 is low by exactly that, no freeze, and it counts as agreement
+PASS  both are used: low by both, no freeze
+PASS  the ledger still signs, and still agrees
+PASS  the same six days in
+PASS  window over, not booked yet, both nodes say paid: no freeze
+PASS  booked out: the ledger's figure for W1 comes down by the two
+PASS  and the next check agrees with no permit left
+PASS  a used permit excuses nothing once it is booked
+-- 2. a permit nobody used
+PASS  it expires and its amount is in W1: no freeze
+PASS  it expires, goes back to the holder, and W1 lacks it: FROZEN
+PASS  the same before anybody closes the withdrawal: FROZEN
+-- 3. a gap beyond the permits
+PASS  one token more than the used permit: FROZEN
+PASS  one token less than an unused permit: FROZEN
+PASS  part of an unused permit: FROZEN
+-- 4. a permit the ledger never signed
+PASS  no permit on the books: FROZEN
+PASS  the same size as one of ours that is live and unused: FROZEN at once
+PASS  beside one of ours that was used: FROZEN
+-- 5. nodes that cannot settle it
+PASS  the nodes disagree: nothing decided, no agreement
+PASS  one node is down: the same
+PASS  both answer at the next check: it agrees
+PASS  a real gap with a node down: not decided yet
+PASS  and FROZEN at the next check
+-- 6. tokens in and out at once
+PASS  ten sent in and ten paid out: both are on the books
+ALL PASS
+
+2. The same steps against the code before this change (0928442): the check after a holder used one permit
+   of 100 gave: FROZEN short=100. That is the fault this change removes.
+
+3. The same eval with this change applied to branch reserve-auction (729f444): ALL PASS. That was a scratch
+   copy; the change is not on that branch.
+
+4. tools/audit-run.sh at 69bce2d, on a fresh fake ~zod, shut down with |exit:
+
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. reconcile-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

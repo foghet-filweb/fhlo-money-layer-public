@@ -1,0 +1,50 @@
+EACH PLANET ITS OWN GRANT-ID SPACE -- fhlo-escrow %grant keys are <planet>.<id> (19 December 2026)
+The code is e5c4640 (lib ++grant-key and ++grant-used; app %grant uses both).  The rig is
+tools/grant-two-ship.sh + desk/ted/grant-two-ship.hoon, run from a detached worktree at e5c4640.
+Fake ships only.  Nothing installed on any real ship.
+
+WHY: before e5c4640 every planet's grant ids shared one key space, so planet A's 'g1' refused
+planet B's 'g1' (a nuisance refusal, not a theft).  Now the key is <planet>.<id> ('.' not '/', so
+the key is still one path element in /x/vault/id/<id>).  ++grant-used also refuses a pre-change bare
+id, so an old grant cannot be replayed under its new key.
+
+No-ship layer: tools/grant-eval.py ALL PASS 18/18 (8 new); hoon-check app + lib compiled.
+
+Two ships (HOST ~zod with %fhlo installed; PLANET ~sampel-marwes, desk committed, not installed):
+Try 1 (log /path/to/handoffs/redteam-20261219/grant-id-space-1.log): the planet's boot was refused
+at 2,462 MB < 2,500 (other sessions' memory).  No check ran.
+Try 2, 09:00-09:10 UTC (log /path/to/handoffs/redteam-20261219/grant-id-space-2.log): ALL PASS 15/15
+  PASS  the planet reaches the host
+  PASS  setup: the planet holds its airdrop              ~sampel-marwes holds 6,162 FHLO
+  PASS  setup: ~sampel-palnet holds its airdrop          ~sampel-palnet holds 6,162 FHLO
+  PASS  1 the host without %grant relays: refused        ~zod [%grant 'r0' ...] -> NACK
+  PASS  2 the planet's own grant to its own moon: taken  ~sampel-marwes [%grant 'g1' ~sampel-marwes ~doznec-sampel-marwes 100] -> ACK
+  PASS  3 the same id again: refused                     'g1' again -> NACK
+  PASS  4 a grant FOR another planet: refused            [%grant 'g2' ~sampel-palnet ...] -> NACK
+  PASS  5 to a moon not its own: refused                 [%grant 'g3' ~sampel-marwes ~doznec-sampel-palnet 100] -> NACK
+  PASS  6 a non-own action: refused                      [%claim-airdrop ~sampel-marwes] -> NACK
+  PASS  7 a zero grant: refused                          [%grant 'g4' ... 0] -> NACK
+  PASS  8a the host takes %grant
+  PASS  8b the host relays a grant: taken                ~zod [%grant 'r1' ~sampel-marwes ~doznec-sampel-marwes 100] -> ACK
+  PASS  8c 'g1' for ANOTHER planet: taken                ~zod [%grant 'g1' ~sampel-palnet ~doznec-sampel-palnet 100] -> ACK
+  PASS  8d 'g1' for the planet again: refused            ~zod [%grant 'g1' ~sampel-marwes ...] -> NACK
+  PASS  9 balances moved by exactly 2, 8b and 8c         ~sampel-marwes 5,962; ~doznec-sampel-marwes 200;
+                                                         ~sampel-palnet 6,062; ~doznec-sampel-palnet 100
+Memory: host boot at 2,683 MB; planet boot at 2,562 MB (after the host's |pack/|meld), above even
+the usual 2,500 gate (run with JOIN_MIN_MB=1800 BAIL_MB=700 under the standing memory default; the
+gates were not needed).  Swap +0 MB over the baseline; the guard never tripped.  Both ships
+|exit'd, piers removed, lock freed.
+
+FULL AUDIT (tools/audit-run.sh, stub nodes :8731/:8732 up):
+Run 3, 09:11-09:30 UTC (log /path/to/handoffs/redteam-20261219/audit-run-3-grant.log): stage A all PASS,
+  then "FAIL B. boot": the ring-game worker took the fake-ship lock at 09:15 while stage A (no ship)
+  ran.  A lock collision, not a code failure.
+Run 4, 10:17-10:46 UTC at e5c4640 (log /path/to/handoffs/redteam-20261219/audit-run-4-grant.log):
+  AUDIT RUN: ALL PASS 21/21
+  A. compile; withdraw-eval; top-up-eval; confirm-eval; grant-eval; auction-eval
+  B. desk built, four agents booted; unit tests; escrow-proof (c15/c16/c21 with the new keys);
+     app-settle-proof; deposit-credit-proof; go-live-proof; hold-proof; confirm-proof; permit-proof;
+     backup-restore-proof; reconcile-proof; lot-collect-proof; scry-dump
+  C. go-live-proof, GO-LIVE build
+  D. ship down, pier gone, lock free
+Stub nodes :8731 (twelve) and :8732 (the genesis figure), restarted 09:00 UTC under timeout 9000.

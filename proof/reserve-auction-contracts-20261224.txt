@@ -1,0 +1,439 @@
+FHLO reserve and auction contracts, steps 1-4 of the plan Mike approved on 24 December 2026.
+In-memory EVM only: nothing in this record touched a chain.
+
+FhloToken    mints 1,953,170,298 to the reserve contract and 26,465,588,477,952 to W1, and refuses to mint at all
+             unless W1, the reserve and the auction are in place and agree on each other's addresses.
+FhloReserve  one door for paid lots (the auction only, 6,162 each, 8 a day), one for the Windfall (after 36,525
+             days, anyone calls, the LLC receives).  No owner, admin key, pause or setting.
+FhloAuction  sealed second-price bids with locked USDC, and the three levers.
+FhloDeposit, FhloTopUp   send what they receive straight to W1 and keep nothing.
+
+Worth knowing:
+- 8 a day is counted on the day a lot is released.  If lots are left unsettled and pile up, the extra ones wait.
+- A lot needs two days after it opens (reveal, then settle), so none opens in the last two days of the term:
+  292,184 lots can be sold at most, not 292,200.
+- A sold lot nobody settles within 30 days lapses, and the winner has the lock back.
+- A pause voids every lot not yet settled.  Those bidders can take everything back at once.
+- `manager` and every address are fixed at deploy.  A lost manager key means no levers for good.
+- Not done: outside review.  Test networks only.
+
+==== node tools/mint-test.mjs
+compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+the number
+  PASS  6,162 x 2^32 plus the reserve is rule 3’s total  (26467541648250)
+  PASS  it is the volume, to the nearest whole number, of the sphere of surface area 2^32
+  PASS  V / SA, whole part, is the share per point  (6162)
+  PASS  and the remainder is the founder’s reserve  (1953170298)
+
+the code
+  PASS  solc has no errors and no warnings  (0)
+  PASS  built from our file and OpenZeppelin only (6 files)
+  PASS  its functions are the nine of ERC-20 and no others  (allowance(address,address) approve(address,uint256) balanceOf(address) decimals() name() symbol() totalSupply() transfer(address,uint256) transferFrom(address,address,uint256))
+  PASS  no receive and no fallback
+  PASS  nothing in the running code varies by who deployed it  (0)
+  PASS  the running code cannot call out, delegate, create or self-destruct
+  PASS  negative control: the same scan does find CALL in the withdrawal vault
+
+the mint, split
+  PASS  the deployed code is the compiled code  (1786 bytes, 0x591ab4fb378a175739e910232aed619e105609007b8267220c5917bb8ed278f2)
+  PASS  the two parts are the whole  (26467541648250)
+  PASS  W1’s part is 6,162 for each point  (26465588477952)
+  PASS  totalSupply is exactly the total  (26467541648250000000000000000000)
+  PASS  W1 has 26,465,588,477,952  (26465588477952000000000000000000)
+  PASS  the reserve contract has 1,953,170,298  (1953170298000000000000000000)
+  PASS  the deployer has none  (0)
+  PASS  two events: one Transfer from zero to each  (2)
+  PASS  decimals  (18)
+  PASS  symbol  (FHLO)
+
+nothing is minted unless every contract is in place
+  PASS  W1 told of another token  (token: NotReady)
+  PASS  a reserve told of another token  (token: NotReady)
+  PASS  the two addresses the wrong way round  (token: revert)
+  PASS  the reserve named twice  (token: NotReady)
+  PASS  a wallet with no code in W1’s place  (token: revert)
+  PASS  no auction contract  (token: NotReady)
+
+transfers
+  PASS  W1 pays a signed permit in this token
+  PASS  all 6,162 arrive: no fee  (6162000000000000000000)
+  PASS  and exactly that left W1  (26465588471790000000000000000000)
+  PASS  nobody sends more than they have  (ERC20InsufficientBalance)
+  PASS  the deployer cannot take a holder’s tokens  (ERC20InsufficientAllowance)
+  PASS  an approved spender can
+  PASS  up to what was approved and no more  (ERC20InsufficientAllowance)
+  PASS  sending to zero, a burn by another name, is refused  (ERC20InvalidReceiver)
+
+no back door
+  PASS  mint(address,uint256) from the deployer is refused
+  PASS  mint(uint256) from the deployer is refused
+  PASS  burn(uint256) from the deployer is refused
+  PASS  burnFrom(address,uint256) from the deployer is refused
+  PASS  owner() from the deployer is refused
+  PASS  transferOwnership(address) from the deployer is refused
+  PASS  pause() from the deployer is refused
+  PASS  setFee(uint256) from the deployer is refused
+  PASS  upgradeTo(address) from the deployer is refused
+  PASS  grantRole(bytes32,address) from the deployer is refused
+  PASS  blacklist(address) from the deployer is refused
+  PASS  mint(address,uint256) from the W1 is refused
+  PASS  mint(uint256) from the W1 is refused
+  PASS  burn(uint256) from the W1 is refused
+  PASS  burnFrom(address,uint256) from the W1 is refused
+  PASS  owner() from the W1 is refused
+  PASS  transferOwnership(address) from the W1 is refused
+  PASS  pause() from the W1 is refused
+  PASS  setFee(uint256) from the W1 is refused
+  PASS  upgradeTo(address) from the W1 is refused
+  PASS  grantRole(bytes32,address) from the W1 is refused
+  PASS  blacklist(address) from the W1 is refused
+  PASS  mint(address,uint256) from the reserve is refused
+  PASS  mint(uint256) from the reserve is refused
+  PASS  burn(uint256) from the reserve is refused
+  PASS  burnFrom(address,uint256) from the reserve is refused
+  PASS  owner() from the reserve is refused
+  PASS  transferOwnership(address) from the reserve is refused
+  PASS  pause() from the reserve is refused
+  PASS  setFee(uint256) from the reserve is refused
+  PASS  upgradeTo(address) from the reserve is refused
+  PASS  grantRole(bytes32,address) from the reserve is refused
+  PASS  blacklist(address) from the reserve is refused
+  PASS  after all of that every token is accounted for  (26467541648250000000000000000000)
+  PASS  and totalSupply has not moved  (26467541648250000000000000000000)
+  PASS  no tocwex or Slab name anywhere in the file
+
+ALL PASS: 71 passed, 0 failed
+
+==== node tools/reserve-test.mjs
+what is fixed when it is deployed
+  PASS  solc has no errors and no warnings  (0)
+  PASS  token  (0x8Ec001F39a13DC14deD8119975db1Ed9Ef09EF8F)
+  PASS  w1  (0xDF7C84A63B6D2b722f64CA474250Ab739B90589D)
+  PASS  auction  (0xc0E59Fe72D276cFaF09212C44dcEFe17f06A644a)
+  PASS  llc  (0x23384F4964b3677B7DcF530375df74fdadbDD608)
+  PASS  start  (1800000000)
+  PASS  end  (4955760000)
+  PASS  a lot is 6,162  (6162000000000000000000)
+  PASS  eight a day  (8)
+  PASS  the term in days  (36525)
+  PASS  only two functions change anything: no owner, no admin, no pause, no setter  (release,windfall)
+  PASS  no LLC address  (reserve: BadAddress)
+  PASS  the LLC and W1 the same  (reserve: BadAddress)
+  PASS  W1 a wallet with no code  (reserve: BadAddress)
+  PASS  a first auction in the past  (reserve: StartInThePast)
+
+only the auction, only in the term
+  PASS  before the first auction, not even the auction contract  (NotStarted)
+  PASS  the deployer releases nothing  (NotTheAuction)
+  PASS  the auction’s manager releases nothing  (NotTheAuction)
+  PASS  the LLC releases nothing  (NotTheAuction)
+  PASS  W1 releases nothing  (NotTheAuction)
+  PASS  W1’s signer releases nothing  (NotTheAuction)
+  PASS  a stranger releases nothing  (NotTheAuction)
+  PASS  no Windfall on the first day, even for the LLC  (TermNotOver)
+
+eight a day
+  PASS  eight lots go to W1, 6,162 each  (49296000000000000000000)
+  PASS  and leave the reserve  (1953121002000000000000000000)
+  PASS  a ninth is refused  (DailyLimit)
+  PASS  and still refused in the last second of the day  (DailyLimit)
+  PASS  the same lot twice is refused, on any day  (AlreadyReleased)
+  PASS  the next day begins and the ninth goes
+  PASS  after nine idle days it is still eight: a missed day is missed  (8)
+  PASS  W1 has had seventeen lots  (104754000000000000000000)
+
+the end of the term
+  PASS  a lot can go in the last second
+  PASS  and the Windfall cannot  (TermNotOver)
+  PASS  a second later no lot can go  (TermOver)
+  PASS  what is left  (1953059382000000000000000000)
+  PASS  a stranger triggers the Windfall
+  PASS  all of it goes to the LLC  (1953059382000000000000000000)
+  PASS  and none to the stranger  (0)
+  PASS  nothing stays  (0)
+  PASS  a second Windfall has nothing to send  (NothingLeft)
+  PASS  no FHLO was made or lost  (26467541648250000000000000000000)
+  PASS  it takes no ether
+
+ALL PASS: 42 passed, 0 failed
+
+==== node tools/auction-test.mjs
+what is fixed when it is deployed
+  PASS  solc has no errors and no warnings  (0)
+  PASS  under the size limit (7567 bytes)
+  PASS  the reserve price is $0.05  (50000)
+  PASS  which is $308.10 a lot  (308100000)
+  PASS  the payment token  (0xACe27c22E952F276cF390d172D597d15364Baf1B)
+  PASS  the extraction wallet  (0xD834cf75aB36E2dDF22821D3cf7e2eDf59C0B2d4)
+  PASS  four things a bidder uses, four a manager does, and nothing else changes anything  (bid,noticePaymentToken,noticeReservePrice,noticeResume,pause,refund,reveal,settle)
+  PASS  collected() is the ledger’s ++collected-selector  (0x77e840ed)
+  PASS  the extraction wallet the same as W1  (auction: BadAddress)
+  PASS  the extraction wallet the address whose key signs for W1  (auction: BadAddress)
+  PASS  the extraction wallet the reserve  (auction: BadAddress)
+  PASS  no manager  (auction: BadAddress)
+  PASS  a payment token that is no contract  (auction: BadToken)
+  PASS  a reserve price of nothing  (auction: BadPrice)
+  PASS  a reserve that answers to another auction  (auction: BadAddress)
+
+one lot, from bid to refund
+  PASS  no bid before the first day  (NotOpen)
+  PASS  lots 0 to 7 are open on day 0 with nobody opening them  (0)
+  PASS  day 1’s lot is not  (NotOpen)
+  PASS  ~zod seals 400 behind a lock of 900
+  PASS  a star seals 700
+  PASS  a planet seals 500 behind 600
+  PASS  another seals 999, and will not reveal
+  PASS  the contract holds every lock in full  (3199000000)
+  PASS  a wallet with no point cannot bid  (NotThePointsOwner)
+  PASS  nor with someone else’s point  (NotThePointsOwner)
+  PASS  one bid a point a lot  (AlreadyBid)
+  PASS  a lock under the reserve price  (BelowReservePrice)
+  PASS  nothing is revealed while bids are open  (NotRevealing)
+  PASS  or settled  (NotSettling)
+  PASS  or taken back  (NotYet)
+  PASS  bids are closed  (NotOpen)
+  PASS  400 revealed
+  PASS  another number does not fit the seal  (WrongSeal)
+  PASS  nor does another point  (WrongSeal)
+  PASS  700 revealed, sent by a helper
+  PASS  once only  (AlreadyRevealed)
+  PASS  500 revealed
+  PASS  a point that never bid  (NoBid)
+  PASS  a loser waits for the reveal to end  (NotYet)
+  PASS  and so does settling  (NotSettling)
+  PASS  too late to reveal 999  (NotRevealing)
+  PASS  the winner cannot take the lock back  (NotYet)
+  PASS  collected() is false  (false)
+  PASS  a stranger settles it
+  PASS  the winner pays the second price, 500, to the extraction wallet  (500000000)
+  PASS  one lot of 6,162 is in W1  (6162000000000000000000)
+  PASS  out of the reserve  (6162000000000000000000)
+  PASS  collected() is true  (true)
+  PASS  the star won  (256)
+  PASS  once only  (AlreadySettled)
+  PASS  the loser’s whole lock comes back, whoever asks  (900000000)
+  PASS    and only once  (NothingToRefund)
+  PASS  the winner’s change comes back, whoever asks  (200000000)
+  PASS    and only once  (NothingToRefund)
+  PASS  the runner-up’s whole lock comes back, whoever asks  (600000000)
+  PASS    and only once  (NothingToRefund)
+  PASS  the silent bidder’s whole lock comes back, whoever asks  (999000000)
+  PASS    and only once  (NothingToRefund)
+  PASS  the contract holds nothing  (0)
+  PASS  the helper got nothing  (1000000000000)
+  PASS  a lot nobody bid on sells to nobody  (NoWinner)
+
+prices and ties
+  PASS  a bid under the reserve price does not count  (BelowReservePrice)
+  PASS  nor does one above its lock  (AboveTheLock)
+  PASS  a lone bidder of 5,000 pays the reserve price  (308100000)
+  PASS  a tie pays the tied price  (600000000)
+  PASS  and goes to the highest point, revealed first or not  (65792)
+  PASS  a bid exactly at the reserve price wins  (308100000)
+  PASS  no counted bid, no sale  (NoWinner)
+  PASS  all 24 orders of revealing agree  (65792 pays 900000000)
+
+eight a day, and lots that wait too long
+  PASS  two days’ lots settled on one day: eight go  (8)
+  PASS  the ninth is refused by the reserve  (revert 0x8d797628)
+  PASS  and no USDC moved for it  (2464800000)
+  PASS  it goes the next day
+  PASS  a winner is held to a sold lot  (NotYet)
+  PASS  to the last second of 30 days  (NotYet)
+  PASS  then it can no longer settle  (NotSettling)
+  PASS  and the winner has the lock back
+
+the pause
+  PASS  a stranger cannot pause  (NotTheManager)
+  PASS  a stranger cannot noticeResume  (NotTheManager)
+  PASS  nor can the extraction wallet  (NotTheManager)
+  PASS  nor change the price  (NotTheManager)
+  PASS  nor the token  (NotTheManager)
+  PASS  there is nothing to resume  (NotPaused)
+  PASS  the manager pauses
+  PASS  no bid in the same second  (IsPaused)
+  PASS  no reveal  (LotVoid)
+  PASS  lot 8’s bidder has it all back at once  (500000000)
+  PASS  lot 9’s bidder has it all back at once  (500000000)
+  PASS  lot 16’s bidder has it all back at once  (500000000)
+  PASS  a lot won before the pause does not settle  (LotVoid)
+  PASS  a lot settled before it stands  (true)
+  PASS  and its winner still has the change  (100000000)
+  PASS  the manager gives notice
+  PASS  it takes effect at the first day boundary 30 days on or later  (1802937600)
+  PASS  notice is given once  (NotPaused)
+  PASS  still paused a second before  (IsPaused)
+  PASS  open again
+  PASS  and says so  (false)
+  PASS  and
+  PASS  a lot after the pause runs its course
+  PASS  pausing again withdraws the notice to resume  (true)
+  PASS  the reserve’s clock never moved  (4955760000)
+
+the reserve price and the payment token
+  PASS  notice of $0.10
+  PASS  and of a token with 18 places
+  PASS  both take effect at a day boundary, no less than 30 days on  (1803110400)
+  PASS  today it is still $0.05  (50000)
+  PASS  and a second before  (50000)
+  PASS  then the token changes  (0x37a29E68471ce09FF94856FAA939e936A227E4E0)
+  PASS  and the lot is $616.20 in it  (616200000000000000000)
+  PASS  a new lot takes the new token
+  PASS  another notice, while an old lot is still open
+  PASS  the old lot
+  PASS  settles in the token and at the terms it opened with  (350000000)
+  PASS  the new one settles in the new token  (616200000000000000000)
+  PASS  and the change comes back in it  (9383800000000000000000)
+  PASS  a new notice replaces one not yet in effect  (100000)
+  PASS  whose day passes with no change  (100000)
+  PASS  and the new one waits its own 30 days  (70000)
+  PASS  a price of nothing  (BadPrice)
+  PASS  a token that is no contract  (BadToken)
+
+the end of the term
+  PASS  the last lots that can still settle
+  PASS  no lot opens that could not  (NotOpen)
+  PASS  it settles in the last second of the term
+  PASS  then the Windfall
+  PASS  takes all but the one lot sold  (1953164136000000000000000000)
+  PASS  a lot nobody settled in time does not sell  (NotSettling)
+  PASS  and the winner has the lock back
+
+ALL PASS: 127 passed, 0 failed
+
+==== tools/mutants.sh (one line of a contract broken at a time; the tests must notice)
+  caught  the mint not asking W1 which token it pays  (2 checks)
+  caught  one FHLO too few in the reserve  (4 checks)
+  caught  anyone can release a lot  (8 checks)
+  caught  nine lots a day  (6 checks)
+  caught  a lot released twice  (3 checks)
+  caught  the Windfall a second early  (4 checks)
+  caught  the Windfall to whoever calls  (2 checks)
+  caught  a lot after the term  (2 checks)
+  caught  the winner pays their own bid  (7 checks)
+  caught  a tie to the lower point  (2 checks)
+  caught  anyone bids with any point  (4 checks)
+  caught  a refund that does not clear the lock  (7 checks)
+  caught  a refund to whoever asks  (10 checks)
+  caught  the winner takes the lock back before settling  (7 checks)
+  caught  a pause that leaves open lots alive  (6 checks)
+  caught  a pause that voids settled lots  (1 checks)
+  caught  29 days of notice  (6 checks)
+  caught  a notice that starts mid-day  (4 checks)
+  caught  a new price at once  (7 checks)
+  caught  settling without releasing the lot  (6 checks)
+  caught  an extraction wallet sharing W1's key  (1 checks)
+  caught  bids above the lock count  (2 checks)
+22 mutants; every one was caught
+
+==== tools/deposit-test.mjs
+compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+== FhloDeposit: deployed in memory only: token 0x8f7a45ebde059392e46a46dcc14ab24681a961ea, contract 0xb35b8b030a4bc592ea8ccf3684512ce083f108dc
+
+what the ledger pins
+  PASS  DEPOSIT_TYPEHASH is keccak of the Deposit type  (0x53a81b73461e9198c30bdaab672e4bb7ffcffd1cb1c11d3f6c470038de3d6d15)
+  PASS  and it is the constant the spec published  (0x53a81b73461e9198c30bdaab672e4bb7ffcffd1cb1c11d3f6c470038de3d6d15)
+  PASS  confirms(bytes32) selector is ++confirms-selector  (0xf055eca3)
+  PASS  the call data is the selector then the id, as ++confirms-call builds it  (0xf055eca373ca053a83feeae38081cd7743a7252b305d8232df121e8f053b0f9cbdba6deb)
+  PASS  domainSeparator matches ethers  (0xa82c17192ba037d24309dfea5ae4e299b60928bda55d7674e806eb534861fc0e)
+  PASS  digest() matches what a wallet would sign  (0x13bbe22faa304dfe26e436c821dcf0ea6391b6d4d9cde5b0f4cd7c751bfc5793)
+
+before any deposit
+  PASS  confirms is 0 for an id it has never seen  (0)
+  PASS  depositBlock is 0 too  (0)
+
+a good permit
+  PASS  the deposit goes through
+  PASS  W1 has the tokens, all of them  (6162000000000000000000)
+  PASS  and this contract keeps none  (0)
+  PASS  w1() is the vault  (0x15452ec016c4dc8c549e7fe6ff4b26324ea8b7a4)
+  PASS  it will not deploy with a wallet in the place of W1
+  PASS  nor with a vault that pays another token
+  PASS  W1 pays the deposited FHLO back out
+  PASS  the same amount, 1:1  (6162000000000000000000)
+  PASS  and W1 is where it was  (0)
+  PASS  depositBlock is this block  (1)
+  PASS  confirms is 1 in its own block, never 0  (1)
+  PASS  it emitted its event
+
+confirms counts blocks
+  PASS  eleven blocks later it reads 12, so min-confirms 12 is met exactly then  (12)
+  PASS  a block earlier it reads 11, and 11 does not meet 12  (11)
+
+what it refuses
+  PASS  the same id twice  (PermitUsed)
+  PASS  a deadline in the past  (PermitExpired)
+  PASS  a permit signed by somebody else  (WrongSigner)
+  PASS  somebody else spending a permit that names this wallet  (NotTheDepositor)
+  PASS  an amount of nothing  (ZeroAmount)
+  PASS  the zero address as the depositor  (ZeroAddress)
+  PASS  the same signature with a high s (EIP-2)  (ECDSAInvalidSignatureS)
+  PASS  a permit spent for twice the amount it names  (WrongSigner)
+
+what it has no way to do
+  PASS  plain ether sent to it reverts: there is no receive()
+  PASS  an unknown selector reverts: there is no fallback()
+  PASS  the only arm that changes anything is deposit() -- no owner, no sweep, no pause  (deposit)
+  PASS  tokens pushed in without a permit confirm nothing  (0)
+  PASS  they just sit there, and no arm can move them out  (6162000000000000000000)
+
+== FhloTopUp: deployed in memory only: token 0x8f7a45ebde059392e46a46dcc14ab24681a961ea, contract 0xa974be9b37754e98b66fef0d922c01d39a437d8b
+
+what the ledger pins
+  PASS  TOPUP_TYPEHASH is keccak of the TopUp type  (0xf8c76da79bca4bccfc44603cd344b8696d7316abb66c42fc7c3cf485484db641)
+  PASS  and it is the constant the spec published  (0xf8c76da79bca4bccfc44603cd344b8696d7316abb66c42fc7c3cf485484db641)
+  PASS  confirms(bytes32) selector is ++confirms-selector  (0xf055eca3)
+  PASS  the call data is the selector then the id, as ++confirms-call builds it  (0xf055eca3354029e745066c4e706d5fb8d3b8c48187fdef98e7cb0172692541cbd1544e3f)
+  PASS  domainSeparator matches ethers  (0x5c098851486555b7b77211aedd9d5c9b0eb1229cd6ca8d5214109752440b783f)
+  PASS  digest() matches what a wallet would sign  (0xab290ab2bed2e62ce0ec97d161e981cec6d7a4313d5240f9074a015a93187228)
+
+before any deposit
+  PASS  confirms is 0 for an id it has never seen  (0)
+  PASS  depositBlock is 0 too  (0)
+
+a good permit
+  PASS  the deposit goes through
+  PASS  W1 has the tokens, all of them  (6162000000000000000000)
+  PASS  and this contract keeps none  (0)
+  PASS  w1() is the vault  (0x15452ec016c4dc8c549e7fe6ff4b26324ea8b7a4)
+  PASS  it will not deploy with a wallet in the place of W1
+  PASS  nor with a vault that pays another token
+  PASS  W1 pays the deposited FHLO back out
+  PASS  the same amount, 1:1  (6162000000000000000000)
+  PASS  and W1 is where it was  (0)
+  PASS  depositBlock is this block  (1)
+  PASS  confirms is 1 in its own block, never 0  (1)
+  PASS  it emitted its event
+
+confirms counts blocks
+  PASS  eleven blocks later it reads 12, so min-confirms 12 is met exactly then  (12)
+  PASS  a block earlier it reads 11, and 11 does not meet 12  (11)
+
+what it refuses
+  PASS  the same id twice  (PermitUsed)
+  PASS  a deadline in the past  (PermitExpired)
+  PASS  a permit signed by somebody else  (WrongSigner)
+  PASS  somebody else spending a permit that names this wallet  (NotTheDepositor)
+  PASS  an amount of nothing  (ZeroAmount)
+  PASS  the zero address as the depositor  (ZeroAddress)
+  PASS  the same signature with a high s (EIP-2)  (ECDSAInvalidSignatureS)
+  PASS  a permit spent for twice the amount it names  (WrongSigner)
+
+what it has no way to do
+  PASS  plain ether sent to it reverts: there is no receive()
+  PASS  an unknown selector reverts: there is no fallback()
+  PASS  the only arm that changes anything is topUp() -- no owner, no sweep, no pause  (topUp)
+  PASS  tokens pushed in without a permit confirm nothing  (0)
+  PASS  they just sit there, and no arm can move them out  (6162000000000000000000)
+
+a permit for one contract is refused by the other
+  PASS  a re-deposit permit is no top-up permit  (WrongSigner)
+  PASS  a top-up permit is no re-deposit permit  (WrongSigner)
+  PASS  nor is a Deposit struct pointed at the top-up address  (WrongSigner)
+  PASS  and the top-up contract confirms nothing for that id  (0)
+  PASS  nor does the deposit contract  (0)
+  PASS  two contracts, two addresses
+
+76 PASS, 0 FAIL
+ALL PASS -- and nothing was deployed to any chain

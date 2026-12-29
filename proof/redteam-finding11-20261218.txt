@@ -1,0 +1,23 @@
+RED-TEAM FINDING 11 (MED): THE LIFETIME CAP LAGGED PENDING WITHDRAWALS -- FIXED
+fhlo-escrow kernel-split, 18 December 2026
+
+FINDING: `withdrew` grows only when a withdrawal goes FINAL (%withdraw-confirm /
+the chain's answer), and %withdraw-request judged cap-life against it alone. A
+ship could open request after request, each against a history that had not
+caught up, and reserve far more than its lifetime cap before any landed.
+
+FIX: new pure arm ++pending-of (lib): the sum of a ship's still-open
+withdrawals. %withdraw-request hands ++caps-why `ever` = withdrew + pending-of.
+No state change, no rule changed (cap-life is still Mike's number; 0 = no cap).
+%withdraw-issue needs no change: the request it signs was already judged with
+itself counted.
+
+PROOF (tools/withdraw-eval.py, urbit eval, no ship): 5 new checks, ALL PASS
+  open withdrawals of one ship add up / another ship's do not count /
+  the old reading took a request past the cap (the bug, shown) /
+  counting the open ones refuses it / and the cap is still exact
+NEGATIVE CONTROL: ++pending-of made to return 0 -> 2 FAIL; lib restored.
+hoon-check sur/lib/four agents: PASS all. Full audit: see the line below.
+
+FULL AUDIT: tools/audit-run.sh on a fresh fake ~zod -> AUDIT RUN: ALL PASS
+  log /path/to/handoffs/audit-run-20261218-0217.log

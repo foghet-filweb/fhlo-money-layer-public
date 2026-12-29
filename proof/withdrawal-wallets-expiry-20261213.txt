@@ -1,0 +1,45 @@
+Brief: wallets and the stuck withdrawal              13 December 2026
+branch kernel-split, fake ~zod, no deploy, no keys, no Sepolia
+
+1. Wallets.  A ship may link any number of wallets; exactly one is
+   active, and withdrawals go to the active one.  %link sets active
+   only when the ship has none; the new %activate moves it.  A permit
+   already signed is untouched by a later %activate: it names the
+   wallet it was signed for.  state-3 carries active=(map ship @ux);
+   ++from-2 gives a ship with exactly one link that link as active,
+   and a ship with several none -- which is the bug this fixes.
+
+2. Stuck withdrawal.  A pending permit carries the time it was asked
+   for and expires after a fixed window.  After expiry anyone may poke
+   %withdraw-expire id.  Escrow does not act on the clock: it reads
+   used[id] on the vault through an Ethereum node (selector 0xb07c411f,
+   derived and pinned, both proved to agree) and
+
+     used[id] false  -> pending -> player   (kind %withdraw-expire)
+     used[id] true   -> pending -> withdrawn (kind %withdraw-confirm,
+                        so the id can never be confirmed twice)
+     no answer       -> NOTHING MOVES, the permit stays pending
+
+   Only exactly 0 or 1 in a 32-byte word is an answer; anything else,
+   any Iris failure, any missing node url is "no answer".  One check at
+   a time per id, retried no sooner than 5 minutes.
+
+Checks run on the fake ship
+  |install our %fhlo            all four agents booted
+  -test /=fhlo=/tests           ok=%.y   81 arms, 0 FAILED
+                                  30 tests/lib/fhlo-escrow
+                                  22 tests/lib/fhlo-auction
+                                  29 tests/lib/fhlo-airdrop
+  -fhlo!escrow-proof            ALL PASS 19/19
+                                  19 many wallets, one active; an expiry
+                                     with no readable answer returns nothing
+  -fhlo!auction-lib-test        ALL PASS 20/20
+
+Boot 3,000 MB available of the 2,500 floor; swap +157 MB of the 500
+allowed; |exit, pier removed, server lock free.
+
+Two compile strikes, both mine and both fixed, not worked around:
+  mint-lost   the role table's ?- had no arm for %activate or
+              %withdraw-expire (the request-to-role switch at app:338)
+  nest-fail   scot inside tape interpolation; scow is the one that
+              gives a tape

@@ -1,0 +1,73 @@
+Airdrop -> escrow, one end-to-end claim on fake ships
+=====================================================
+12 December 2026, ~UTC.  Two fake ships under /tmp/money-fakes, both |exited and
+their piers removed.  Desk `%fhlo` = all 43 files of fhlo-escrow/desk at this
+commit, committed and installed on the host.  No real ship, no livehost, no Sepolia.
+
+HOST     ~zod            (fake galaxy) carrying %fhlo-escrow + %fhlo-airdrop
+CLAIMER  ~sampel-marwes  (fake pier of a REAL L1 planet, point 65.792), no desk
+
+Ledger baseline, before anything
+  /x/balance/player/~zod            0
+  /x/balance/airdrop-pool           26.465.588.477.952 FHLO
+  /x/allow                          empty -- NOBODY holds role %airdrop
+
+1. THE REFUSAL PATH (no %airdrop role yet).  `:fhlo-airdrop &fhlo-airdrop-action
+   [%claim ~]` on ~zod:
+     %fhlo-airdrop: ~zod never read: asking Azimuth, and the grant follows if it is L1
+     %fhlo-airdrop: Azimuth says ~zod owner 0x9f57.c77b.1095.bd5d.b055.8b9c.b9b8.e6fc.6737.5e3c, an L1 point
+     %fhlo-airdrop: ~zod claimed 6.162.000.000.000.000.000.000
+     %fhlo-escrow: refused: ~zod lacks role %airdrop
+     %fhlo-airdrop: THE LEDGER REFUSED the claim of ~zod -- poke [%settle who] to retry
+   After it: /x/balance/player/~zod is STILL 0, and /x/totals of the airdrop reads
+   [1 6.162e21 6.162e21].  The two records differ, and the difference is on a path
+   a reader can see -- which is the point of the refusal being loud.
+
+   Independent check of that chain read, by curl, no ship:
+     eth_call Azimuth.getOwner(0) on mainnet ->
+       0x...9f57c77b1095bd5db0558b9cb9b8e6fc67375e3c
+     byte-for-byte what the agent printed.
+
+2. THE RETRY.  `[%allow ~zod (silt `(list role:esc)`~[%airdrop])]`, then
+   `:fhlo-airdrop &fhlo-airdrop-admin [%settle ~zod]`:
+     %fhlo-airdrop: the ledger credited ~zod
+   Ledger after:
+     /x/balance/player/~zod            6.162 FHLO
+     /x/balance/airdrop-pool           26.465.588.471.790 FHLO  (exactly 6.162 less)
+     /x/journal/1   seq 1, %claim-airdrop, key '~zod', line
+                    [`[%airdrop-pool ~] [%player ~zod] 6.162e21]
+     /x/totals      custody UNCHANGED at genesis 26.467.541.648.250; i1, i2, i3 all %.y
+   The money moved between two accounts INSIDE the ledger.  Nothing entered it.
+
+3. IDEMPOTENCE -- why the retry is safe to poke twice.
+   second [%settle ~zod]       -> '%fhlo-escrow: refused: ~zod already claimed',
+                                  balance still 6.162 (NO double credit)
+   second [%claim ~] on ~zod   -> '%fhlo-airdrop: already claimed', and no escrow
+                                  card is emitted at all
+   [%settle ~nec] (no grant)   -> '%fhlo-airdrop: ~nec has no grant to settle'
+
+4. THE ONE-SHOT CROSS-SHIP CLAIM, the whole step with no retry in it.  `|hi ~zod`
+   successful in 2 s, then from ~sampel-marwes -- a ship with no desk, so a bare
+   %noun poke, which is the only way a real claimer can poke:
+     :~zod/fhlo-airdrop &noun [%claim ~]
+   On the host, in order, from one poke:
+     %fhlo-airdrop: ~sampel-marwes never read: asking Azimuth, and the grant follows if it is L1
+     %fhlo-airdrop: Azimuth says ~sampel-marwes owner 0xd7cb.19b5.8735.68e3.ee92.051c.764e.e9e4.1f5b.52cc, an L1 point
+     %fhlo-airdrop: ~sampel-marwes claimed 6.162.000.000.000.000.000.000
+     %fhlo-airdrop: the ledger credited ~sampel-marwes
+   That owner is byte-for-byte the one the 2026-12-10 planet run read.  The credit
+   came from ++on-arvo, off the chain answer, with no %settle anywhere.
+   Ledger after both claims:
+     /x/balance/player/~sampel-marwes  6.162 FHLO
+     /x/balance/player/~zod            6.162 FHLO
+     /x/balance/airdrop-pool           26.465.588.465.628 FHLO  (12.324 less than genesis)
+     /x/totals                         custody unchanged; i1, i2, i3 all %.y
+   And the airdrop's own /x/totals  [2 12.324e21 12.324e21] -- the two records now
+   agree on every figure.
+
+5. Unit tests, rerun because sur/fhlo-airdrop changed: `-test /=fhlo=/tests`
+   ok=%.y, 29 tests OK, 0 FAILED.
+
+Memory: boot floor 2.500 MB met on both boots (3.024 and 3.024 MB); `reclaim` gave
+back ~410 MB of loom per ship; the 1.000 MB live floor was never breached outside
+the two boot transients; swap peaked +224 MB of the 500 MB allowance.

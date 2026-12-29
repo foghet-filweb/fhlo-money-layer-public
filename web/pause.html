@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>FHLO auction: pause</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 18px/1.5 system-ui, sans-serif; max-width: 34rem; margin: 0 auto; padding: 2rem 1rem; }
+  h1 { font-size: 1.6rem; margin: 0 0 1rem; }
+  #state { font-size: 1.3rem; font-weight: 600; padding: 1rem; border: 2px solid; border-radius: 8px; }
+  button { font: inherit; font-weight: 600; padding: .9rem 1.2rem; border-radius: 8px; border: 2px solid; background: transparent; color: inherit; cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  #pause { display: block; width: 100%; font-size: 1.5rem; padding: 1.4rem; background: #b00020; border-color: #b00020; color: #fff; }
+  #said { min-height: 3rem; font-weight: 600; }
+  code { overflow-wrap: anywhere; }
+  section { margin-top: 2rem; }
+</style>
+</head>
+<body>
+<h1>FHLO auction: pause</h1>
+<p id="state" role="status">Not connected.</p>
+<p><button id="connect">Connect the manager wallet</button></p>
+<p><button id="pause" disabled>Pause the auction now</button></p>
+<p id="said" role="alert"></p>
+
+<section>
+<h2>Restart</h2>
+<p>A restart needs 30 days' notice. The auction starts again at the first day boundary after that.</p>
+<p><button id="resume" disabled>Give notice to restart</button></p>
+</section>
+
+<section>
+<h2>What a pause does</h2>
+<ul>
+<li>It takes effect as soon as the transaction is in a block.</li>
+<li>No bid is taken and no lot is sold. Lots already open and not settled are void, and every bidder can take the full lock back.</li>
+<li>The 100-year clock keeps running. Paused days are missed for good.</li>
+<li>It does not stop withdrawals from escrow. To halt those, use the minting star's dojo:<br>
+<code>:fhlo-escrow &amp;fhlo-escrow-action [%withdraw-halt ~ 'why']</code></li>
+</ul>
+<p>Contract: <code id="where"></code></p>
+</section>
+
+<script>
+'use strict';
+//  THE ONE THING TO SET AFTER A DEPLOY: the auction contract, and the chain it is on.
+const AUCTION = '0xE4Ef6Bf95C0c6aF354202980652aB1915Ecaa192';
+const CHAIN = 11155111;                      // Sepolia
+
+const NEVER = (1n << 256n) - 1n;
+const F = { pause: '0x8456cb59', noticeResume: '0x784242b5', paused: '0x5c975abb', resumesAt: '0x64071a00', manager: '0x481c6a75' };
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $('said').textContent = t; };
+const eth = (method, params = []) => window.ethereum.request({ method, params });
+const read = async (f) => BigInt(await eth('eth_call', [{ to: AUCTION, data: F[f] }, 'latest']));
+const when = (t) => new Date(Number(t) * 1000).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' });
+let me = null;
+
+async function look() {
+  const [paused, resumes, manager] = [await read('paused'), await read('resumesAt'), await read('manager')];
+  const mine = me !== null && BigInt(me) === manager;
+  $('state').textContent = !paused ? 'The auction is running.'
+    : resumes === NEVER ? 'PAUSED. No restart notice has been given.'
+    : 'PAUSED. It starts again on ' + when(resumes) + '.';
+  //  pausing again while a restart notice runs cancels that notice, so the button stays on then
+  $('pause').disabled = !mine || (paused !== 0n && resumes === NEVER);
+  $('resume').disabled = !mine || paused === 0n || resumes !== NEVER;
+  if (!mine) say('This wallet is not the auction\'s manager, so it cannot pause it.');
+  return { paused, resumes };
+}
+
+async function connect() {
+  say('');
+  if (!AUCTION) return say('No auction contract is set in this page yet.');
+  if (!window.ethereum) return say('No wallet found. Open this page in the browser that has the manager wallet.');
+  [me] = await eth('eth_requestAccounts');
+  if (Number(await eth('eth_chainId')) !== CHAIN) {
+    await eth('wallet_switchEthereumChain', [{ chainId: '0x' + CHAIN.toString(16) }]);
+    if (Number(await eth('eth_chainId')) !== CHAIN) throw new Error('the wallet is on another network');
+  }
+  await look();
+}
+
+async function send(f, sent, done) {
+  $('pause').disabled = $('resume').disabled = true;
+  try {
+    const hash = await eth('eth_sendTransaction', [{ from: me, to: AUCTION, data: F[f] }]);
+    say(sent);
+    for (let i = 0; i < 200; i++) {
+      const r = await eth('eth_getTransactionReceipt', [hash]);
+      if (r) { say(BigInt(r.status) === 1n ? done : 'The transaction FAILED. Nothing changed.'); break; }
+      if (i === 199) say('No block has taken the transaction yet. Check it in the wallet.');
+      await new Promise((ok) => setTimeout(ok, 3000));
+    }
+  } finally { await look(); }
+}
+const run = (f) => f().catch((e) => say('Not done: ' + (e && e.message || e)));
+
+$('where').textContent = AUCTION || 'not set';
+$('connect').onclick = () => run(connect);
+$('pause').onclick = () => run(() => send('pause', 'Sent. Waiting for a block…', 'The auction is paused.'));
+$('resume').onclick = () => { if (confirm('Give 30 days\' notice that the auction starts again?')) run(() => send('noticeResume', 'Sent. Waiting for a block…', 'Notice given.')); };
+</script>
+</body>
+</html>

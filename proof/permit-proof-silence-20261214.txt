@@ -1,0 +1,103 @@
+Why the permit proof printed nothing, and what it says now
+14 December 2026, fhlo-escrow, branch kernel-split.  Fake ~zod only.
+
+Mike's instruction: "Rerun the permit proof.  Last run printed nothing in 480 s on fake ~zod.  Find
+out why it went silent (stuck thread, missing poke, wrong path, timeout too short), fix the proof
+harness if that's the cause, and run it again."
+
+THE ANSWER: IT NEVER RAN.  Not once, on either day.  Three separate things hid that, and none of
+them was a stuck thread, a missing poke or a short timeout.
+
+1.  THE OUTPUT WAS THERE AND I CUT IT OFF.  tools/airdrop-rig.sh `run` echoes everything it
+    captured before it prints TIMEOUT.  The 13 December run was piped through `tail -3`, which
+    showed the prompt and the word TIMEOUT and threw the rest away.  The thread had in fact
+    reported `thread failed: %build-thread-error`, and that line was in the output I discarded.
+
+    Also, the marker was written "ALL PASS\|FAIL".  The rig matches with `grep -Eq`, where \| is a
+    LITERAL pipe character, so that pattern could never match and the wait always ran to its full
+    timeout.  In extended regular expressions the alternation is a bare |.
+
+2.  A LONG HEX LITERAL IS NOT HOON, AND THE DOJO SAYS SO BY SAYING NOTHING.  The second attempt
+    passed the signer key the way it was stored, 0x then 64 hex digits with no dots.  Hoon wants a
+    hex literal dot-grouped in fours past the first group.  Faced with a line it cannot parse, the
+    dojo leaves it sitting at the prompt -- unsubmitted, no error, no echo line -- and from outside
+    that is indistinguishable from a thread that ran and printed nothing.  Proved in isolation:
+
+        (add 1 0xdeadbeefdeadbeefdeadbeef)         nothing.  Line never submitted.
+        (add 1 0xdead.beef.dead.beef.dead.beef)    68.915.718.021.581.205.938.132.336.368
+
+    Dot-grouped, the same key submits and the thread starts.  This is now written into the thread's
+    own usage block, where the next person will read it before they type the line.
+
+3.  THE THREAD DID NOT COMPILE.  With the line finally submitted, the real error appeared at once:
+
+        -have.[%link @ux @p]
+        nest-fail
+        thread failed: %build-thread-error
+
+    permit-proof builds `[%link pwal p1]`.  The action is now
+    `[%link wallet=@ux who=ship sig=(unit link-sig)]` -- it grew a third field when Mike required a
+    signature on a wallet link.  The thread was, in its own words, "extracted from the branch that
+    first carried it", and had not been rebuilt since.  A thread that does not compile prints
+    nothing at all, which is the silence Mike saw.
+
+TWO HARNESS FIXES, BOTH IN desk/ted/permit-proof.hoon
+-----------------------------------------------------
+  * `(ok [%link pwal p1])` -> `(ok [%link pwal p1 ~])`, the current shape, with ~ for "no
+    signature".
+  * the setup now does `(aok [%set-link-sig |])`.  ++fresh sets `link-sig &`, so a reset ledger
+    REQUIRES the wallet's own signature on a link, and the wallet in this thread is a plain address
+    with no key behind it.  The link is only scaffolding here -- this thread is about the
+    withdrawal permit -- and the link signature has its own coverage in escrow-proof's checks
+    21-24.
+
+WHAT IT SAYS NOW (runs in 4 seconds, twice, same result)
+-------------------------------------------------------
+    PASS  1 no signer: no permit, as before
+    PASS  2 the signer and the domain
+          PERMIT id=w-1 contract=0xfade...0001 signer=0x96ec.a4a5...766d.8ed0
+    PASS  3 a player's withdrawal, and its permit
+    FAIL  4 a confirm spends the permit: w-1 has a permit, expected none
+          custody 26467541648243000000000000000000, withdrawn 7000000000000000000
+          permits outstanding 1
+    FAIL
+
+PARKED FOR MIKE: CHECK 4 IS THE PROOF'S MISTAKE, NOT THE LEDGER'S
+-----------------------------------------------------------------
+Check 4 asserts `(no-permit 'w-1')` and `(issued 0)` after a %withdraw-confirm.  That was true when
+the thread was extracted.  It is not true now, and it was changed ON PURPOSE: gap 2 of
+withdrawal-metamask-shape.md.  app/fhlo-escrow.hoon says it in as many words --
+
+    "the permit has been spent on chain; the id stays in `used` for ever, here and in the vault's
+     own used[id].  THE PERMIT IS KEPT: deleting it destroyed the proof at the moment it became
+     final, which was gap 2 of withdrawal-metamask-shape.md.  Only the pending record goes."
+
+So the ledger is right and the assertion is stale.  Check 5's permit counts rest on the same old
+rule and will need the same correction.
+
+It is LEFT FAILING on purpose.  Putting it right means deciding what the permit accounting should
+assert after a confirm -- that the permit survives, and what `issued` should then count -- and that
+is a decision about the money record, not a harness fix.  Changing an assertion so that it agrees
+with the code is how a proof stops being a proof.  Checks 1-3 are live and guard the signing itself,
+and the thread's header now says all of this where a reader will meet it.
+
+ONE NEXT STEP
+-------------
+Mike decides what check 4 should assert after a confirm -- almost certainly "the permit is still
+there, and `issued` still counts it" -- and checks 4 and 5 are rewritten to that, in one small
+change, with permit_check.py's vectors left alone.
+
+THE REST OF THE DESK, SAME BOOT
+-------------------------------
+    -test /=fhlo=/tests ~    ok=%.y   (140 arms, run twice)
+
+Boot at 2,783 MB available (floor 2,500); during the runs 2,713-2,824 MB (floor 1,000), swap
++296 MB of 500.  Fake ~zod only; |exit-ed, pier removed, lock free.  The test key was read from
+/path/to/fhloston-specs/test-keys/, outside every repo, and appears in no file here.
+
+
+CLOSED, 14 December 2026
+-----------------------
+Mike settled the rule -- the permit survives a confirm and `issued` still counts it -- and checks 4
+and 5 were rewritten to it in one change to desk/ted/permit-proof.hoon.  The whole thread now reads
+ALL PASS.  See proof/permit-proof-gap2-20261214.txt.

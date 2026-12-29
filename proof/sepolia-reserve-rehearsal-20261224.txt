@@ -1,0 +1,113 @@
+FHLO reserve and auction on Sepolia -- REHEARSAL (eth_simulateV1: nothing sent)
+2026-12-24T22:47:13.438Z
+
+DEPLOY
+  TestUSDC.sol 0xa8003837f9aB575Ef56b3046Cdfa5650105A087c  (simulated)  gas 3404769
+  TestAzimuth.sol 0x4FD34af575fb7Bfac6575445f4C90Fc3CF0f2Ae9  (simulated)  gas 918909
+  FhloWithdrawal.sol 0x4E40B0E5cF10E06D578ED1B26DA5F06CdD8d7CA9  (simulated)  gas 4724257
+  FhloReserve.sol 0x1AD26822cb68021B4322AD963364fb84a9B0F557  (simulated)  gas 3238339
+  FhloAuction.sol 0xE4Ef6Bf95C0c6aF354202980652aB1915Ecaa192  (simulated)  gas 12278446
+  PASS  the token refuses to be minted with a wrong reserve address
+  FhloToken.sol 0x001087A4B7ef6a29D279ce6b7addbd767D74562a  (simulated)  gas 3564869
+  FhloDeposit.sol 0xF5b22C4ae52c78159b957c248dfC949EF29fEC6B  (simulated)  gas 5125909
+  FhloTopUp.sol 0x3C59Ec6265D2c9eAec401211b1157c8F42745b3b  (simulated)  gas 5125905
+
+THE SPLIT MINT
+  PASS  the supply is 26,467,541,648,250 FHLO  (26467541648250000000000000000000)
+  PASS  W1 was sent 6,162 x 2^32  (26465588477952000000000000000000)
+  PASS  the reserve contract was sent 1,953,170,298  (1953170298000000000000000000)
+  PASS  the deployer got nothing  (0)
+  PASS  the term is 36,525 days  (3155760000)
+  PASS  winning USDC goes to the extraction wallet  (0x278F5c52EC52a3c3CAb780C0dE721A8582c4E5b8)
+  PASS  the pause is on its own key  (0xEA4D9246798E258C9EdE6E75216525Af3AfE2D60)
+  PASS  the reserve price is $0.05  (50000)
+  PASS  the deployer cannot release a lot  (NotTheAuction)
+  PASS  and there is no windfall before the end  (TermNotOver)
+
+THE LEDGER, AND A PERMIT IT SIGNS BY ITSELF
+  PASS  the ledger takes a request with both keys
+  PASS  inside the hold there is no permit  (NONE)
+  PASS  when the hold ends the ledger signs it with no poke
+  PASS  W1 computes the ledger’s digest  (0xedc030741ceb919608949638f27061b9cc39f8905385a3e0da16e2e0fd7ea277)
+  withdraw: (simulated)  gas 263075
+  PASS  the same permit a second time  (PermitUsed)
+  PASS  the holder has exactly the amount  (40000000000123456789)
+  PASS  the ledger reads w1 from both nodes: exactly 26465588477952000000000000000000
+  PASS  the ledger reads w2 from both nodes: exactly 1953170298000000000000000000
+  PASS  both nodes’ finalized answer books exactly the amount out  (40000000000123456789)
+
+A RE-DEPOSIT AND A TOP-UP GO INTO W1
+  approve deposit: (simulated)  gas 128299
+  deposit: (simulated)  gas 166620
+  PASS  the deposit contract keeps nothing  (0)
+  approve topup: (simulated)  gas 128299
+  topup: (simulated)  gas 166621
+  PASS  the topup contract keeps nothing  (0)
+  PASS  W1 holds both  (26465588477921999999999876543215)
+  PASS  and the ledger credits exactly what arrived, one for one  (10000000000000000004)
+
+DAY 0: SEALED BIDS
+  deployer: point: (simulated)  gas 126418
+  deployer: test USDC: (simulated)  gas 238432
+  deployer: approve: (simulated)  gas 128263
+  bidder 1: point: (simulated)  gas 126418
+  bidder 1: test USDC: (simulated)  gas 140512
+  bidder 1: approve: (simulated)  gas 128263
+  bidder 2: point: (simulated)  gas 126394
+  bidder 2: test USDC: (simulated)  gas 140512
+  bidder 2: approve: (simulated)  gas 128263
+  PASS  a bid with someone else’s point  (NotThePointsOwner)
+  PASS  a bid on tomorrow’s lot  (NotOpen)
+  bid 1: (simulated)  gas 734848
+  bid 2: (simulated)  gas 411049
+  bid 3: (simulated)  gas 411037
+  bid 4: (simulated)  gas 636916
+  PASS  the contract holds every lock in full  (3049000000)
+  PASS  no reveal on the day of the bids  (NotRevealing)
+
+DAY 1: REVEALS
+  reveal 1: (simulated)  gas 263409
+  reveal 2: (simulated)  gas 155310
+  reveal 3: (simulated)  gas 47251
+  PASS  and no sale until the day is over  (NotSettling)
+
+DAY 2: THE SALE
+  settle: (simulated)  gas 441847
+  PASS  the highest bid won  (70000)
+  PASS  the winner paid the second price, $500, to the extraction wallet  (500000000)
+  PASS  exactly 6,162 FHLO went into W1  (6162000000000000000000)
+  PASS  out of the reserve  (6162000000000000000000)
+  PASS  a lot nobody revealed is not sold  (NoWinner)
+  refund 1: (simulated)  gas 66401
+  refund 2: (simulated)  gas 66292
+  refund 3: (simulated)  gas 66272
+  refund 4: (simulated)  gas 67858
+  PASS  the winner is out $500 and no more  (4500000000)
+  PASS  loser 1 has everything back  (5000000000)
+  PASS  loser 2, who also never revealed one bid has everything back  (5000000000)
+  PASS  the auction holds nothing  (0)
+
+THE LEDGER CREDITS THE LOT, AND ITS BOOKS MEET THE CHAIN
+  PASS  nothing on the relay’s word  (0)
+  PASS  both nodes read collected(1): the winner is credited 6,162  (6162000000000000000000)
+  PASS  the ledger reads w1 from both nodes: exactly 26465588484083999999999876543215
+  PASS  the ledger reads w2 from both nodes: exactly 1953164136000000000000000000
+  PASS  and the ledger is not frozen
+
+THE PAUSE
+  PASS  nobody but the manager can pause  (NotTheManager)
+  pause: (simulated)  gas 236135
+  PASS  it takes effect at once  (true)
+  PASS  no bid is taken  (IsPaused)
+  notice to restart: (simulated)  gas 29260
+  PASS  it restarts 2027-01-26T22:57:12.000Z, 30 days on or later
+  PASS  and is paused until then  (true)
+
+LATER (simulated only)
+  PASS  after the notice it runs again  (false)
+  a bid after the restart: (simulated)  gas 734860
+  windfall, by a stranger: (simulated)  gas 134148
+  PASS  after 36,525 days what is left goes to the LLC’s address  (1953164136000000000000000000)
+  PASS  which is the reserve less the one lot sold  (1953164136000000000000000000)
+
+ALL PASS: 51 passed, 0 failed

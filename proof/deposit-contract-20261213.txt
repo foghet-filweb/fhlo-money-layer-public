@@ -1,0 +1,131 @@
+FhloDeposit.sol: written, compiled under 0.8.24, and unit-tested
+13 December 2026, fhlo-escrow, branch kernel-split.  Nothing was deployed.
+
+Mike's instruction: "Write the deposit-side contract (implements confirms(bytes32), matching what
+the ledger reads) on kernel-split, re-deposit switch still OFF.  Compile with 0.8.24, unit-test it,
+stop before any deploy."
+
+WHAT IT HAD TO MATCH
+--------------------
+The ledger was built first and the contract second, so the contract had to be written to the
+ledger, not the other way round.  What the ledger already pins, in desk/lib/fhlo-escrow.hoon:
+
+    ++  confirms-selector   0xf055.eca3
+    ++  confirms-call       the selector, then the id as one 32-byte word
+    ++  read-confirms       one word; no answer is not an answer, and 0 is an answer
+
+and what the comment above them says the number means:
+
+    "0 if it never saw that id, else how many blocks the deposit is buried under, counting its
+     own.  One read answers both questions, and a number this ledger cannot read is not an
+     answer."
+
+The written spec is withdrawal-metamask-shape.md, "The re-deposit, and what its contract must do".
+
+THE COMPILE
+-----------
+    compiler 0.8.24+commit.e11b9ed9.Emscripten.clang, optimizer 200 runs, evmVersion cancun
+    FhloDeposit: creation 4285 bytes, runtime 3083 bytes (limit 24576), abi entries 24
+    RESULT: compiled, nothing deployed
+
+NO ERRORS AND NO WARNINGS.  Run with tools/compile-withdrawal.js, the same script as the
+withdrawal half.
+
+THE UNIT TESTS
+--------------
+tools/deposit-test.mjs, run in an in-memory EVM (@ethereumjs/vm).  The contract is compiled and
+executed inside the node process and the state dies with it: no chain, no RPC endpoint, no
+transaction, no key that can spend anything.  contracts/test/MockFHLO.sol is a stand-in ERC-20 that
+exists only so there is something for the contract to pull.
+
+    28 PASS, 0 FAIL
+    ALL PASS -- and nothing was deployed to any chain
+
+  what the ledger pins
+    DEPOSIT_TYPEHASH is keccak of the Deposit type
+      0x53a81b73461e9198c30bdaab672e4bb7ffcffd1cb1c11d3f6c470038de3d6d15
+    and it is the constant the spec published            (the same word)
+    confirms(bytes32) selector is ++confirms-selector    0xf055eca3
+    the call data is the selector then the id, as ++confirms-call builds it
+      0xf055eca3527f8d39458f7cbcfd9e4b4b73b52e66d36cc32137cffd812d9a71d92140a066
+    domainSeparator matches ethers                      0xdd684c50...65b12b7
+    digest() matches what a wallet would sign           0x13376ec3...1af7641
+
+  before any deposit
+    confirms is 0 for an id it has never seen
+    depositBlock is 0 too
+
+  a good permit
+    the deposit goes through
+    the contract now holds the tokens                   6162000000000000000000
+    depositBlock is this block                          1
+    confirms is 1 in the deposit block itself, never 0
+    it emitted Deposited
+
+  confirms counts blocks
+    eleven blocks later it reads 12, so min-confirms 12 is met exactly then
+    a block earlier it reads 11, and 11 does not meet 12
+
+  what it refuses
+    the same id twice                                   PermitUsed
+    a deadline in the past                              PermitExpired
+    a permit signed by somebody else                    WrongSigner
+    somebody else spending a permit that names this wallet   NotTheDepositor
+    an amount of nothing                                ZeroAmount
+    the zero address as the depositor                   ZeroAddress
+    the same signature with a high s (EIP-2)            ECDSAInvalidSignatureS
+    a permit spent for twice the amount it names        WrongSigner
+
+  what it has no way to do
+    plain ether sent to it reverts: there is no receive()
+    an unknown selector reverts: there is no fallback()
+    the only arm that changes anything is deposit() -- no owner, no sweep, no pause
+    tokens pushed in without a permit confirm nothing
+    they just sit there, and no arm can move them out
+
+WHY THE LAST GROUP MATTERS
+--------------------------
+Those four are the rules the spec sets, checked rather than asserted.  A stray ERC-20 transfer into
+the contract is NOT a deposit: it carries no id, so the ledger has nothing to credit and nobody to
+credit it to, and the test shows the tokens arriving and confirms still reading 0.  There is no
+sweep to get them back, on purpose -- a sweep that cannot touch permitted balances is a decision
+for Mike and counsel, not a kernel rule.  And the ABI check is the rule-22 check: the only
+non-view arm in the whole contract is deposit(), so there is no arm that pays anything out to
+anybody.  A contract that both takes and pays is one that can be made to buy FHLO back.
+
+The permit is also not transferable: deposit() refuses unless msg.sender == from, so holding
+somebody's ERC-20 approval and somebody else's permit still deposits nothing.
+
+THE SWITCH IS STILL OFF
+-----------------------
+Nothing in the ledger changed.  A fresh ledger still starts with `deposit |` (state %6, §14 rule
+22), and the %5 -> %6 migration still writes `| 12 ~ ~ ~ ~`, "re-deposit, off".  So even a deployed
+copy of this contract would credit nobody anything: the kernel would refuse the credit before it
+ever read confirms.
+
+WHAT WAS NOT DONE
+-----------------
+Not deployed.  No transaction was built, signed or sent.  No RPC endpoint was contacted.  The
+in-memory EVM is a test harness, not a chain: its "addresses" are local to one node process that
+has already exited.
+
+THE LEDGER SIDE, RE-PROVED ON A FAKE SHIP
+-----------------------------------------
+Three one-character comment fixes went in with this work (three dates still read "14 December"
+where the line wrap had hidden them from the correction earlier today: app/fhlo-escrow.hoon,
+app/fhlo-collect.hoon, ted/escrow-proof.hoon).  Comments or not, the desk was rebuilt and re-run on
+fake ~zod:
+
+    -test /=fhlo=/tests ~            ok=%.y
+    -fhlo!escrow-proof               ALL PASS, allow-list: ~
+    -fhlo!deposit-credit-proof       ALL PASS
+      "a confirmed re-deposit credits 1:1"
+      "a big one credits in full and is FLAGGED, not held"
+
+Boot at 2,883 MB available (floor 2,500); during the runs 2,746-2,968 MB available (floor 1,000),
+swap +336 to +375 MB of 500.  The ship was |exit-ed and its pier removed; the lock is free.
+
+One note for the next person: escrow-proof POKES %fhlo-escrow, so it needs the agents running.  A
+committed-but-not-installed desk leaves the poke unacked and the thread hangs with no output at all
+(the dojo then reads "busy"; a BSpace to the tmux session aborts the line).  `|install our %fhlo`
+first, then the thread.

@@ -1,0 +1,182 @@
+THE FIVE GAPS OF THE THREAT REVIEW, BUILT AND PROVED
+====================================================
+14 December 2026.  fhlo-escrow, branch kernel-split.  Fake ~zod only; nothing live, nothing
+deployed, no ship killed, no desk installed anywhere but the fake ship's own %fhlo.  The test key
+was read from /path/to/fhloston-specs/test-keys/, outside every repo, and is in no file here.
+
+Companion to specs/threat-review-20261214.md, which found the five and ranked them.  State goes
+%6 -> %7; ++from-6 carries an existing ledger over with the three new brakes OFF, so a running
+ship does not wake up refusing what it took yesterday, and a FRESH go-live ledger starts with all
+of them on.
+
+1.  %move-in REQUIRES THE PLAYER'S SIGNATURE                                        BUILT
+-------------------------------------------------------
+Worst of the five: a listed app agent moved any player's WHOLE balance on its own word, and
+because the receipt out is signed by the PAYEE, the player signed nothing anywhere on that path.
+
+Now the player's own active wallet signs the app, the player, the amount and an expiry
+(++move-in-text / ++move-in-digest / ++move-in-why in lib/fhlo-escrow.hoon), checked by the same
+++sig-signer as a purchase, a wallet link and a switch flip.  Binding the AMOUNT means the player
+signed for the balance that is really there; binding the EXPIRY means an old authorization dies on
+its own; and while the requirement is on, ++move-in-key is recorded in `used`, so one signature
+moves one balance once.
+
+It is a SWITCH, %set-move-sig, on at genesis and flippable only by the switch key once one is set
+-- exactly as %set-link-sig is, and for the same reason: checks 1-24 of escrow-proof predate it
+and move balances for players who hold no wallet.
+
+    escrow-proof check 25   PASS
+      no wallet: nothing moves, with or without a signature offered
+      no signature; another key; another app; another amount; expired -- each refused
+      the real thing moves it, and the vault records it (2 receipts for ~sampel-palnet/demo)
+      the same authorization twice: refused.  A fresh expiry: a fresh authorization
+      the requirement off: the old behaviour exactly
+    unit tests              11 arms, including the pinned text
+      'fhlo-move-in/1|demo|~sampel-palnet|500|expires:1800000000'
+
+2.  %allow AND %deny LEAVE A JOURNAL ENTRY AND A RECEIPT                            BUILT
+--------------------------------------------------------
+They set the one thing that decides who may move money, and they set it with no journal entry and
+no receipt at all: the permanent record was silent about who was given power and when.
+
+Both go through ++commit now, with no legs, and both are in ++always-receipt.  ++allow-key is what
+the receipt says: the ship, the roles IN FULL, and the sequence number -- so the record says WHAT
+was granted, and a second grant to the same ship is its own receipt rather than an overwrite.
+
+    escrow-proof check 26   PASS
+      '~sampel-palnet|airdrop|1', then '~sampel-palnet|airdrop,top-up|2', then the %deny at 3
+      a ship that was never on the list: '~sampel-marsev|none|4'
+    unit tests              3 arms (one order whatever order the roles came in)
+
+A PROBLEM THIS FIX UNCOVERED, AND FIXED: ++commit refuses everything on a halted ledger, and
+%deny used to set the map directly and ask nobody.  Routing it through the gate would have taken
+away the one thing a halted ledger most needs to be able to do -- take the power away from
+whatever made it halt.  So ++halt-safe names the kinds a halt lets past (only %deny, which moves
+nothing), and an already-halted ledger keeps a halt-safe candidate rather than re-halting and
+throwing the record away.  Check 26 proves it: a grant is refused while halted, a revocation
+works and leaves its receipt, and the ledger is still halted afterwards -- a revocation is not a
+resume.
+
+3.  NO SIGNER-KEY VIEW IN THE GO-LIVE BUILD                                         BUILT
+-------------------------------------------
+dbug's poke side is properly fenced to the host ship, but its SCRY side answered /x/dbug/state
+with the whole of ++on-save -- the withdrawal signer's secret key included -- which undid the one
+careful thing /x/backup does.
+
+app/fhlo-escrow.hoon now wraps itself in ++maybe-dbug, which is dbug when ++go-live is | and the
+agent itself when it is &.  A test build keeps dbug, because a test ledger's key is a throwaway
+and ~debug is how a proof is read; the go-live build has no such view at all.
+
+Proved by hand, because a scry into a path an agent does not serve kills the thread that asks
+rather than returning anything it could report.  With ++go-live flipped to & and the desk
+committed and installed, the agent answered:
+
+    "unexpected scry into %fhlo-escrow on path /x/dbug/state"
+    ! /gx/~zod/fhlo-escrow/~2026.12.14..08.01.05..59f1/dbug/state/noun
+
+and with it flipped back to |, the same path hands back the state.  The word was then returned to
+| and the desk rebuilt, so what is committed here is the test build.
+
+ted/go-live-proof.hoon is the standing check for the rest of what that word decides: it reads
+++go-live itself and asserts the sandbox, the brake and the clock against it.  ALL PASS on the
+test build.  NOTE WHAT IT MEASURES: the STATE a ledger was born with, not the code it is running
+now.  Run on a ledger whose state predates a go-live upgrade it FAILS, correctly and on purpose --
+an upgrade must never silently flip a running ledger's sandbox, so only a fresh install starts
+go-live.  That is the acceptance check to run on the real go-live install.
+
+NOT BUILT, as instructed: the live signer ceremony.  %set-withdrawal-signer is still sandbox-only,
+so a live ledger still has no way to be given a signer.  That is Mike's call and is saved for
+last.
+
+4.  A STALE RECONCILE SIGNS NOTHING, AND A CLOCK KEEPS IT FRESH                     BUILT
+---------------------------------------------------------------
+I2 tests custody against what the two custody wallets hold, and those two figures were only as
+fresh as the last hand-poked %reconcile.  Nothing scheduled one.  Nothing refused to pay out
+against a figure nobody had checked.
+
+  * ++stale-why refuses to sign a withdrawal permit when the last AGREEMENT with the chain is
+    older than reconcile-max.  Only an agreement stamps `reconciled`; a correction says the ledger
+    was wrong, which is not the same as having checked and found nothing amiss.  ++reconcile-last
+    takes the OLDER of the two slots, because a ledger that checked one wallet this minute and the
+    other last week has not checked custody.  A sandboxed ledger reconciles against nothing and is
+    not asked to, which is what lets every proof written before today stand.
+  * the ledger remembers the address each slot was asked about (custody-adr), so its own clock can
+    ask again without a person naming it afresh.
+  * ++tick-cards arms ONE behn timer -- a ledger that already has one in the future is left alone,
+    so an upgrade or a reload cannot leave two clocks ticking.  ++tick-start asks about every slot
+    it has ever been asked about, under the same conditions ++reconcile-why puts on a person's
+    poke: no token or no pair of independent nodes and nothing goes out at all.
+  * %set-reconcile arms it at once rather than at the next load.
+
+    reconcile-proof, against two local fake nodes      ALL PASS, 5 checks
+      1 a reconciliation needs a token, a wallet and two nodes
+      2 the chain disagreed: corrected, noticed, and the ledger FROZE
+      3 the chain agreed: journalled with a receipt, nothing moved
+      4 the clock is set, armed at once, and remembers its address
+      5 THE CLOCK FIRED BY ITSELF and asked the chain again
+    unit tests                                        6 arms on ++stale-why
+
+/x/clock is new: the brake, the clock, when it next fires, when each slot last agreed, and the
+address each slot is asked about.
+
+THE GO-LIVE CAPS, chosen here and reported as asked.  They are PLACEHOLDER SETTINGS in
+++go-live-caps, changed by %set-caps and %set-reconcile, and a test ledger starts with all of them
+off.  They are expressed in LOTS of 6,162 FHLO -- the airdrop share and the auction lot, the only
+unit this kernel has of "one person's worth" -- so the numbers mean something rather than being
+round:
+
+    cap-permit   6,162 FHLO        one lot, the most any single permit pays
+    cap-day      61,620 FHLO       ten lots, one ship in twenty-four hours
+    cap-life     616,200 FHLO      a hundred lots, one ship for ever
+    brake        ~h6               no permit if the chain has not agreed in six hours
+    clock        ~h1               and it asks every hour, so six hours stale is five failures
+
+5.  THE VENDOR RULE, AS MIKE RESOLVED IT                                            BUILT
+----------------------------------------
+Mike's resolution of the rule 31/32 conflict: SHOWING A BUSINESS ID STAYS OPTIONAL.  So rule 32 is
+not a gate, and what it adds is the shape of the showing.  Rule 32 in the kernel spec is amended to
+match, and the kernel's half of it is built:
+
+  * ++registry-host is the list of official state business registries, and ++lookup-why holds the
+    vendor's own link to one of them: https, the host EXACTLY, and what follows the host must
+    begin a path or a query.  That refuses a look-alike domain, the host as a username, a port on
+    someone else's machine, plain http, another state's real registry for a business claiming this
+    one, and an empty link.
+  * /x/badge/[app] answers with the badge or with nothing, which is the filled-or-blank signal a
+    page renders.  The EIN is still on no path.
+  * A BADGE MEANS SHOWN, NOT VERIFIED.  Nothing asks a registry anything, and the kernel claims
+    nothing about whether anyone has checked.  That is written at ++registration-why where the
+    next reader will meet it.
+
+    escrow-proof check 27   PASS (and an unregistered app still takes money, as check 20 proves)
+    unit tests              9 arms
+
+++registry-host deliberately lists only hosts that could be stated with confidence -- ca, de, ny,
+fl, wy, wa, oh, ga, il, az -- and refuses a state that is not on it BY NAME rather than guessing.
+Adding a state is one line.  NOT BUILT, and out of this brief's scope by its own terms: the vendor
+PAGE with the button on it, which is core-repo web work.
+
+EVERYTHING ELSE, SAME TREE
+--------------------------
+    -test /=fhlo=/tests ~          ok=%.y   167 arms (116 + 22 auction + 29 airdrop; was 140)
+    -fhlo!escrow-proof             ALL PASS, 27 checks, allow-list ~
+    -fhlo!permit-proof <key>       ALL PASS, 5 checks, permits outstanding 2
+    -fhlo!deposit-credit-proof     ALL PASS
+    -fhlo!backup-restore-proof     ALL PASS -- %arm, %dump 7,488 bytes, seal 7,520, RESTORE OK
+                                   byte for byte, wrong passphrase refused, and %check's four
+    -fhlo!reconcile-proof          ALL PASS, 5 checks
+    -fhlo!go-live-proof            ALL PASS
+    -fhlo!scry-dump                every path answers; i1 i2 i3 all %.y
+
+NOT RUN: ted/auction-proof, a multi-step by-hand proof of %fhlo-auction, which this work does not
+touch; its 22 unit-test arms are in the ok=%.y above.
+
+FLOORS
+------
+Boot at 2,942 MB available (floor 2,500); 2,712-2,835 MB through the runs (floor 1,000); swap
++286 to +357 MB of 500.  Fake ~zod only, |exit-ed, pier removed, flock free, no urbit left running.
+
+LEFT RUNNING, AND WHY: the two fake JSON-RPC nodes on 127.0.0.1:8731 and :8732 that
+reconcile-proof needs (plain python http.server, one 32-byte word each).  `kill` and `pkill` are
+on this session's deny list, so they could not be stopped from here.  They answer only localhost
+and hold nothing.

@@ -1,0 +1,37 @@
+Red-team findings 15, 16 (as Mike decided it, 12-18) and 17, with #12's package.json: full audit ALL PASS
+Date: 2026-12-18 17:53 UTC.  kernel-split 9889b6f, run from a fresh detached worktree, fake ~zod only.
+
+Commits covered: baeaed1 (#15 auction bar holds the wallet), 5847f74 (#16 expired panels pruned),
+878ec25 (#12 package.json), dfd8ee0 (#16 codes expire, state %14), 9889b6f (#17 a planet's own %grant).
+
+Mike, 18 Dec 7:12 AM PT: "Expiring code sounds better because I don't want to have to keep a long list of codes".
+Every Confirm code must expire within 30 minutes (++confirm-life, a pick to confirm); used codes are kept only until expiry.
+
+== no-ship checks ==
+tools/confirm-eval.py   67 ALL PASS; negative control (no cap, never drop) 6 FAIL
+tools/grant-eval.py     10 ALL PASS; negative control (any %grant passes) 4 FAIL
+auction-eval (#15) as recorded at baeaed1: 6 new checks ALL PASS, negative control 2 FAIL
+npm install from package.json alone, then deposit-test: 28 PASS, 0 FAIL
+
+== tools/audit-run.sh (log: /path/to/handoffs/redteam-20261218/audit-run-f16-f17.log) ==
+---------- SUMMARY ----------
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS
+
+Stub JSON-RPC nodes: 127.0.0.1:8731 answers twelve, :8732 the genesis figure (each word 64 hex digits).
+Not run: a two-ship run of #17 (a planet poking another ship's ledger). Nothing is installed on any real ship.

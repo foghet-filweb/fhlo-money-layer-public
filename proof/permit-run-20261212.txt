@@ -1,0 +1,24 @@
+|/-\|/PASS  1 no signer: no permit, as before
+-PASS  2 the signer and the domain
+PERMIT id=w-1 to=0xbeef.0000.0000.0000.0000.0000.0000.0000.0000.0002 amount=2000000000000000000
+PERMIT id=w-1 deadline=1797662248 chain=31337 v=28
+PERMIT id=w-1 contract=0xfade.0000.0000.0000.0000.0000.0000.0000.0000.0001 signer=0x96ec.a4a5.3154.5f85.261f.2d6d.091f.869f.766d.8ed0
+PERMIT id=w-1 id-hash=0x3801.d8e3.3d80.4a2d.40ce.327d.48c3.a1fa.7ac4.8662.1fcf.cee4.db46.e22a.be7b.b163
+PERMIT id=w-1 digest=0x6e60.a31f.3f41.d1e6.9350.7398.7246.afe5.cb67.e3ef.f275.5821.2368.a0af.1727.d442
+PERMIT id=w-1 r=0x2e08.c94b.62a9.d284.85ad.7acb.36f8.7186.9f60.3bdb.2aea.19ca.141f.cce2.f1e1.8b7f
+PERMIT id=w-1 s=0x708e.6337.0059.0d65.a218.f82a.6a5d.03ce.e456.0f61.d113.3925.0d3f.6fb4.5ff3.fcea
+PASS  3 a player's withdrawal, and its permit
+PASS  4 a confirm spends the permit
+PERMIT id=w-3 to=0xbeef.0000.0000.0000.0000.0000.0000.0000.0000.0002 amount=5000000000000000000
+PERMIT id=w-3 deadline=1797662248 chain=31337 v=27
+PERMIT id=w-3 contract=0xfade.0000.0000.0000.0000.0000.0000.0000.0000.0001 signer=0x96ec.a4a5.3154.5f85.261f.2d6d.091f.869f.766d.8ed0
+PERMIT id=w-3 id-hash=0xba2d.6967.c303.6876.916f.d2b0.6cce.88d9.ad03.90a3.83e1.fae6.74c3.cad8.98eb.2f45
+PERMIT id=w-3 digest=0x9045.aea8.27a2.d430.f2de.c161.165f.1f47.1721.1a44.26d0.7f14.7bfc.b373.5ec8.5a80
+PERMIT id=w-3 r=0xa290.b615.3fcf.39fa.41f9.3668.ac16.26cb.5d4f.dd28.c4d2.59e5.279f.85a2.d4b0.cf04
+PERMIT id=w-3 s=0x6360.6491.f241.67ee.17c8.0495.abfe.6bb7.07c3.8a02.c251.5d57.2867.b1c7.c5e7.d407
+\PASS  5 the domain moves; what is signed still stands
+custody 26467541648237000000000000000000, withdrawn 13000000000000000000
+permits outstanding 0, signer ~
+cleanup: %deny ~zod
+ALL PASS
+  ='A' t="LL PASS"]

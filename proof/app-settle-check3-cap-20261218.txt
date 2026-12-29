@@ -1,0 +1,17 @@
+APP-SETTLE-PROOF CHECK 3: THE CAP IS THE ONLY REFUSAL (option b, Mike via Duet, 18 December 2026)
+fhlo-escrow kernel-split, fresh fake ~zod, 2026-12-18 01:34-01:55 UTC
+
+WHY: 1218085 judges the balance before the buy-in cap, so check 3's old case
+(p1 settling 1 FHLO in %other, where it held nothing) was refused "balance
+short" instead of "capped". Test-only fix, no money code changed: p1 moves out
+of %demo, moves its whole balance into %other naming a cap of 10 FHLO, and an
+11 FHLO settlement there (which it can afford) is refused "capped what %other
+may settle". p1 then moves back into %demo uncapped and holds exactly what it
+did, so checks 4-8 see the same figures.
+
+RESULT: tools/audit-run.sh -> AUDIT RUN: ALL PASS (unit tests, escrow-proof,
+app-settle-proof 1-8, deposit-credit, go-live, hold, permit, backup-restore,
+reconcile, scry-dump, GO-LIVE build). Log: /path/to/handoffs/audit-run-20261218-0134.log
+Stage A recompiled afterwards on the committed tree: hoon-check PASS all,
+withdraw-eval ALL PASS. Before the push, the same tree passed all 8
+per-hand-settlement rigs (2026-12-17, logs /path/to/handoffs/rigs-20261217/).

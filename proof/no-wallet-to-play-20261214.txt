@@ -1,0 +1,164 @@
+A SHIP PLAYS WITHOUT A WALLET -- proved on a fake ~zod
+14 December 2026.  Branch kernel-split.  Fake ships only; no live ship was
+touched, no chain was reached, and no key left the server.
+
+WHAT WAS ASKED (Mike, 14 December 2026)
+  A ship must be able to play without a linked wallet.  Keep the threat
+  review's first fix safe another way: a %move-in must come from the
+  PLAYER'S OWN SHIP (an Urbit-authenticated poke), never from an app on
+  the player's behalf.  Drop the wallet-signature requirement for a move
+  in from BOTH builds.  The wallet stays required only to withdraw: the
+  24-hour hold, the wallet signature and the cancel notice stay as built.
+  Say so in the refusal notices and in the tile text.
+
+1. THE POKE IS THE AUTHORIZATION
+  The first answer to the threat review (§17, earlier the same day) asked
+  the player's active wallet to sign the app, the player, the amount and
+  an expiry.  It closed the hole and charged for it: a ship with no wallet
+  could not play.
+  Urbit authenticates src.bowl.  A sender cannot choose who it is, so the
+  poke itself is a stronger authorization than a signature -- a signature
+  can be captured and replayed inside its expiry, and a poke cannot be
+  sent at all by anyone but the ship it comes from.
+  So %move-in is now authorized by one comparison: src.bowl IS who.
+  ++move-in-why asks that and one other thing (the app must have a listed
+  agent) and asks nothing whatever about a wallet, a key or an expiry.
+
+2. WHAT CHANGED, EXACTLY
+  action   [%move-in app who sig deadline] -> [%move-in app who]
+  state    %8 -> %9; move-sig is DROPPED and nothing takes its place.
+           ++from-8 drops the field and changes nothing else.
+  admin    %set-move-sig is gone (there is no requirement left to switch).
+  lib      ++move-in-text, ++move-in-digest, ++sign-move-in and
+           ++move-in-key are DELETED, not bypassed.  ++move-in-why is two
+           comparisons.  ++app-listed and ++no-app-text are new.
+  act      %move-in no longer passes the role gate: ++act answers it
+           before the gate and refuses it unless the sender is the player.
+  on-poke  ONE action is let past the allow-list -- a player's own move
+           into an app.  A player is not on the allow-list and never will
+           be; the allow-list is for the agents that run apps.
+  admit    ++admit-why is down to FOUR reasons.  "No linked wallet" is not
+           one of them, in either build.
+  notices  ++no-wallet-text is a WITHDRAWAL's words now, and says what a
+           wallet is not needed for in the same breath.
+  tile     core-repo play-grant-6162: the docket's info+ says no wallet is
+           needed to claim or to play, and one is needed only to withdraw.
+
+  WHAT AN APP CAN STILL DO, and why that is not a hole: %move-out returns
+  a whole balance to the player it came from; %move-between leaves it in
+  that same player's hands under another app; %receipt and %transfer move
+  money inside an app and are signed by the payee.  None of them can take
+  money away from a player.  The one arm that reached into a player's own
+  account is the one that now needs the player.
+
+  AN APP WITH NO LISTED AGENT IS REFUSED A MOVE IN.  This is new, and it
+  is not decoration: with the role gate gone, nothing else stopped a ship
+  from moving its balance into an app nobody runs, where only a %move-out
+  reaches it and no one can send one.
+
+3. %test-move-in, AND WHY A SANDBOX ARM IS HONEST HERE
+  A thread can only poke as the ship it runs on, so no thread on the host
+  can send ~sampel-palnet's own poke.  The checks that merely need a
+  balance INSIDE an app therefore use %test-move-in: a SANDBOX-ONLY admin
+  arm that runs the same ++move-in-legs through the same ++commit, under
+  its own journal kind, so no test entry can be read as a player's move.
+  A go-live ledger refuses it: the sandbox flag is born from ++go-live and
+  NO ARM CAN FLIP IT (there is no %set-sandbox, by design).  %reset and
+  %test-skew are the precedents; %test-skew is strictly more powerful.
+  The AUTHORIZATION is proved by check 25, with the one player whose own
+  poke the thread can actually make: our own ship.
+
+4. WHAT WAS PROVED, ON A FAKE ~zod
+  escrow-proof check 25 -- the three halves of the ask:
+    * A NO-WALLET SHIP CLAIMS AND PLAYS.  ~zod has linked nothing (`/x/
+      active` is ~), claims its 6,162, is admitted at /x/admit/app, pokes
+      %move-in %demo for itself, and the balance is inside the app.  The
+      receipt is in the vault under /find/move-in/demo/~zod.
+    * AN APP TRYING TO MOVE A PLAYER'S BALANCE IS REFUSED.  ~zod is the
+      listed agent of %demo -- the exact authority the threat review found
+      too wide -- and ~sampel-palnet's balance does not move for it.  The
+      refusal reads:
+        "A balance moves into an app only on the poke of the ship whose
+         balance it is.  ~zod cannot move ~sampel-palnet's: that move has
+         to come from ~sampel-palnet itself (rule 27, Mike 14 December
+         2026)."
+      Nor into another app it runs.  And a wallet changes nothing in
+      either direction: p1 links one and is still not moved by anyone
+      else; ~zod has none and has already played.
+    * A WITHDRAWAL WITHOUT A WALLET IS REFUSED, and told why -- "No wallet
+      is linked", "A withdrawal pays", "claim a share or to play" are all
+      read out of the nack itself.
+  escrow-proof check 29 -- the notices: a planet, a moon and an L2 point
+    with nothing linked are all ADMITTED to play; the four remaining
+    reasons still read as they did; and the wallet's words now belong to a
+    withdrawal.
+  escrow-proof check 14 -- %deny our takes the app agent's own arms away
+    with the role, and a move in is refused on its own account.
+  go-live-proof, BOTH BUILDS -- the wallet rule no longer follows
+    ++go-live, so the proof now asserts that the two builds behave THE
+    SAME and a difference is the failure.  GO-LIVE build: build GO-LIVE,
+    sandbox %.n, brake ~h6, clock ~h1, hold ~d1, second key %.y, and
+    `no-wallet  admitted`.
+
+5. THE RUN (tools/audit-run.sh, one command, 16:48-17:00 UTC)
+    A. sur, lib and the four agents compile            PASS
+    B. the desk is this checkout                       PASS
+    the unit tests (-test /=fhlo=/tests ~)             PASS  ok=%.y, 196 arms
+    escrow-proof                                       PASS  ALL PASS, 29 checks
+    deposit-credit-proof                               PASS
+    go-live-proof (test build)                         PASS
+    hold-proof                                         PASS  5 checks, one waiting
+                                                             out a real 20 s hold
+    permit-proof                                       PASS  5 checks; custody
+                                                             26467541648237e18,
+                                                             withdrawn 13e18,
+                                                             permits outstanding 2
+    backup-restore-proof (arm, dump, seal, restore,
+      check)                                           PASS  4,281 bytes plain,
+                                                             4,304 sealed, restored
+                                                             byte for byte under %9
+    reconcile-proof                                    PASS  5 checks, two local
+                                                             fake nodes
+    scry-dump                                          PASS  every path answers,
+                                                             i1 i2 i3 green
+    go-live-proof, GO-LIVE build                       PASS
+    AUDIT RUN: ALL PASS
+  Memory: 2,700-2,806 MB available throughout (floor 1,000), swap +350 MB
+  of 500.  Fake ~zod only, one rig on the server, the shared flock held.
+  The signer key for permit-proof was read from /path/to/fhloston-specs/
+  test-keys/, outside every repo, and appears in no file in it; the script
+  redacts it from its own output.
+
+6. THREE TRAPS FOUND ON THE WAY, ALL WRITTEN INTO THE TOOL
+  * `=dir /=fhlo=` DOES NOT REFRESH THE CASE.  The trailing `=` means "the
+    case $dir already has", so once dir is pinned at a moment it stays
+    there, and a thread run from it is BUILT FROM THE DESK AS IT WAS.
+    That is how a go-live agent ran for a whole attempt while the proof
+    thread reading ++go-live was still the test build's -- it reported
+    `build test` against a ledger whose sandbox was already off.  The fix
+    is to spell the case out: `=dir /=fhlo/~2026.12.14..16.46.24`.
+  * THE -test THREAD LIVES IN %base.  With =dir pointing at %fhlo the dojo
+    answers [%no-file-for-thread %test] and then waits for ever.
+  * THE SIGNER KEY FILE IS `0x` + 64 HEX.  `tr -dc '0-9a-fA-F'` keeps the
+    0 of the 0x, leaving 65 digits, which dot-groups into a literal the
+    dojo cannot parse -- and an unparseable line is one the dojo leaves at
+    the prompt in silence, indistinguishable from a thread that ran for
+    ten minutes and said nothing.  (The dot-grouping trap itself was
+    already known; this is a second way into it.)
+  And one of my own: EDITING A RUNNING BASH SCRIPT.  bash re-reads a
+  script from a byte offset as it runs, so an edit mid-run splices new
+  text into the live program.  One whole attempt is garbage for that
+  reason and was thrown away rather than read.
+
+7. WHAT WAS NOT DONE
+  * No second fake ship.  The strongest form of this proof is a genuinely
+    REMOTE ship poking the host's ledger over Ames, which would need a
+    second pier; two piers fit this server only just (boot peaks around
+    2,300 MB against a 2,500 MB floor) and the brief's standing rule is
+    one heavy job at a time.  What is proved here is the comparison that
+    the rule consists of -- a poke whose sender is the player is taken, a
+    poke whose sender is anyone else is refused -- and src.bowl is set by
+    Ames, not by the sender, so a remote ship cannot get a different
+    answer.  Worth running when a second pier is affordable.
+  * The live signer ceremony is still not built (Mike's call, saved for
+    last), and nothing is on chain.

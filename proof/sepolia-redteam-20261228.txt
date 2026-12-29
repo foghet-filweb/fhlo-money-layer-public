@@ -1,0 +1,116 @@
+Sepolia, 28 December 2026: a reserve and an auction for the red team (decision log entry 31)
+Script: tools/sepolia-redteam.mjs at 640db81.  Below CHECK: SIMULATED nothing was sent.
+
+OFF-CHAIN TESTS, before the deploy
+  mint: ALL PASS: 71 passed, 0 failed
+  reserve: ALL PASS: 42 passed, 0 failed
+  auction: ALL PASS: 127 passed, 0 failed
+  deposit: 76 PASS, 0 FAIL
+  pause-page: ALL PASS: 23 passed, 0 failed
+  rehearsal: ALL PASS: 31 passed, 0 failed
+
+FHLO reserve and auction for the red team, Sepolia -- LIVE
+2026-12-28T01:54:42.781Z
+
+DEPLOY
+  FhloWithdrawal.sol 0xA92b508AAcD4f1d129906146622506f5461110F3
+    0x895a6c5841fa3cac940333af2e9c2c6698e93346e800d669ea2359216c5cda71  gas 4724269  block 12426937
+  FhloReserve.sol 0xa84d9289c6471fA4aF1D88BAc92aC151bec25454
+    0x76ccb0f2238244fd8aabdcecf7a8ee2a353a07bf39c2141fb9c3eee4d50deb58  gas 3238363  block 12426939
+  FhloAuction.sol 0x1aF72f5473459956B39755C7523AD9D7C0791f95
+    0xf55873ca4bf2e4a9478a9b5959f9c646987c2a82945452ee1911e3e7ca6728fe  gas 12278446  block 12426941
+
+THE FOUR POINT AT EACH OTHER, THEN THE MONEY
+  PASS  reserve.token  (0x5aCdb885841de07219eBA829BF87e7B0EF888e3A)
+  PASS  reserve.w1  (0xA92b508AAcD4f1d129906146622506f5461110F3)
+  PASS  reserve.auction  (0x1aF72f5473459956B39755C7523AD9D7C0791f95)
+  PASS  reserve.llc  (0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171)
+  PASS  w1.token  (0x5aCdb885841de07219eBA829BF87e7B0EF888e3A)
+  PASS  auction.reserve  (0xa84d9289c6471fA4aF1D88BAc92aC151bec25454)
+  PASS  auction.extraction  (0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee)
+  PASS  auction.manager  (0xEA4D9246798E258C9EdE6E75216525Af3AfE2D60)
+  PASS  auction.paymentToken  (0xa8003837f9aB575Ef56b3046Cdfa5650105A087c)
+  PASS  auction.azimuth  (0x4FD34af575fb7Bfac6575445f4C90Fc3CF0f2Ae9)
+  fund the reserve: 0x599cc9567f916beb14b2a9dd87f8cf837b87d229bab2400dc3cb742f28ae46c0  gas 140882  block 12426943
+  PASS  the reserve holds 1,953,170,298 FHLO  (1953170298000000000000000000)
+  PASS  the term is 36,525 days  (3155760000)
+  opens 2026-12-28T02:09:36.000Z, ends 2126-12-29T02:09:36.000Z
+  PASS  the deployer cannot release a lot  (NotTheAuction)
+  PASS  and there is no windfall before the end  (TermNotOver)
+
+SOURCE
+  PASS  FhloReserve is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0xa84d9289c6471fA4aF1D88BAc92aC151bec25454
+  PASS  FhloAuction is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0x1aF72f5473459956B39755C7523AD9D7C0791f95
+
+DAY 0: TWO SEALED BIDS ON LOT 1
+  approve 1: 0x65f2a68d5084c66a706cae939d4daf4baf9abd0f3cd03eca4931b6ab08715276  gas 128263  block 12427015
+  bid 1: 0x67222d98434cc9675b27b12a54e446c88dd360fd710e5810242ba55386d2a10c  gas 734836  block 12427017
+  approve 2: 0x2fbe35414cd8ac803cd5c4ef7aaa09bd066713be7c45fbb0300029d1d34bbb34  gas 128263  block 12427019
+  bid 2: 0x1538aaf31a059aad5629e78e0d82ff0ed028c260f46f176fbc6d6dab644c271d  gas 411049  block 12427021
+  PASS  the contract holds both locks in full  (1400000000)
+  PASS  no sale before the reveals  (NotSettling)
+
+CHECK: SIMULATED ON THE DEPLOYED CONTRACTS (nothing below is sent)
+  bid on lot 0: (simulated)  gas 636916
+  bid on lot 2: (simulated)  gas 636928
+  bid on lot 3: (simulated)  gas 636928
+  bid on lot 4: (simulated)  gas 636928
+  bid on lot 5: (simulated)  gas 636928
+  bid on lot 6: (simulated)  gas 636928
+  bid on lot 7: (simulated)  gas 636928
+  -- day 1
+  reveal 1: (simulated)  gas 263421
+  reveal 2: (simulated)  gas 155310
+  reveal lot 0: (simulated)  gas 263397
+  reveal lot 2: (simulated)  gas 263409
+  reveal lot 3: (simulated)  gas 263409
+  reveal lot 4: (simulated)  gas 263409
+  reveal lot 5: (simulated)  gas 263409
+  reveal lot 6: (simulated)  gas 263409
+  reveal lot 7: (simulated)  gas 263409
+  bid on lot 8: (simulated)  gas 636928
+  -- day 2
+  reveal lot 8: (simulated)  gas 263409
+  -- day 3: nine paid lots, eight a day
+  settle lot 1: (simulated)  gas 441847
+  PASS  the highest bid won  (70000)
+  PASS  the winner paid the second price, $500, to the extraction wallet  (500000000)
+  PASS  and in the same transaction 6,162 FHLO went into W1  (6162000000000000000000)
+  PASS  out of the reserve  (6162000000000000000000)
+  PASS  the same lot cannot be released twice  (AlreadySettled)
+  settle lot 0: (simulated)  gas 246005
+  settle lot 2: (simulated)  gas 246017
+  settle lot 3: (simulated)  gas 246017
+  settle lot 4: (simulated)  gas 246017
+  settle lot 5: (simulated)  gas 246017
+  settle lot 6: (simulated)  gas 246017
+  settle lot 7: (simulated)  gas 246017
+  PASS  eight lots have gone today  (8)
+  PASS  the ninth paid lot on the same day is refused  (DailyLimit)
+  PASS  and is not marked paid  (false)
+  -- day 4
+  settle lot 8: (simulated)  gas 343937
+  PASS  the next day it goes through  (1)
+  -- the pause
+  bid on lot 32: (simulated)  gas 636928
+  PASS  nobody but the manager can pause  (NotTheManager)
+  pause: (simulated)  gas 236135
+  PASS  it takes effect at once  (true)
+  PASS  no bid is taken  (IsPaused)
+  refund: (simulated)  gas 66035
+  PASS  a lock on an open lot comes back in full  (1300000000)
+  -- the end of the term
+  windfall, by a stranger: (simulated)  gas 134148
+  PASS  everything unsold goes to the fixed LLC address  (1953114840000000000000000000)
+  PASS  which is the reserve less the nine lots sold  (1953114840000000000000000000)
+w1: https://sepolia.etherscan.io/address/0xA92b508AAcD4f1d129906146622506f5461110F3
+reserve: https://sepolia.etherscan.io/address/0xa84d9289c6471fA4aF1D88BAc92aC151bec25454
+auction: https://sepolia.etherscan.io/address/0x1aF72f5473459956B39755C7523AD9D7C0791f95
+
+NEXT: the reveals, that day only, from 2026-12-29T02:10:06.000Z.  Run this again then.
+
+ALL PASS: 33 passed, 0 failed
+
+AFTERWARDS, 02:45 UTC: W1's source, on Mike's yes
+  FhloWithdrawal is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0xA92b508AAcD4f1d129906146622506f5461110F3
+  (Since 01:55 UTC it had shown as "match": Sourcify had paired it by itself with an older copy of the same code.)

@@ -1,0 +1,151 @@
+THE FOUR OWED SHIP RUNS, MADE
+fhlo-escrow, branch kernel-split, fake ~zod, 17 December 2026, 04:30-05:05 UTC
+
+WHY THIS FILE EXISTS
+  proof/banned-bidders-20261217.txt section 6 ends: "SO THESE FOUR RUNS ARE
+  STILL OWED, and they are the first thing to do when the lock is free."  The
+  server-wide flock came free after the Lobby probe finished.  This is the
+  debt paid.  Nothing in the desk changed to make these pass; the same commits
+  that were pushed ship-free (ad9d55a, 70f97bd, efce328, 36f716f) are what ran.
+
+0. THE SHIP, AND THE STATE-10 LEDGER ON IT
+  Memory had to be made first: available was under the rig's 2,500 MB boot
+  floor, so `sync; echo 1 > /proc/sys/vm/drop_caches` -- which is what the
+  rig's own `reclaim` action does -- took it to 2,519 MB.  Then:
+    airdrop-rig boot zod    available: 2521 MB (floor 2500 MB)
+                            zod live on http 8501 after 146 s
+                            guard: available 2530 MB (floor 1000),
+                            swap 1553 MB, +253 MB since baseline (max 500)
+    airdrop-rig newdesk zod fhlo ; cp -r desk/. ; commit
+    |install our %fhlo
+      gall: installing %fhlo-escrow   ... gall: booted
+      gall: installing %fhlo-auction  ... gall: booted
+      gall: installing %fhlo-collect  ... gall: booted
+      gall: installing %fhlo-airdrop  ... gall: booted
+  THAT LINE IS ITSELF A PROOF, and it is the first real-ship evidence for item
+  (b): the state-10 ledger -- the one with ++confirm-key, the two new arms, the
+  confirms map and the nonce set -- compiles under Gall and boots.  A fresh
+  install takes ++on-init, not ++on-load, so the %9 -> %10 upgrade path is
+  still compile-checked only; that is written in in-app-confirm-20261217.txt
+  and is not claimed here.
+
+1. -test /=fhlo=/tests ~                                             PASS
+  =dir /=base/~2026.12.17..04.36.46 first (the tests runner wants %base, and
+  =dir must be refreshed to now or the thread reads a stale case).
+    ok=%.y    209 OK lines    0 FAILED    elapsed 7 s
+  29 of those 209 are the auction's -- the arms this work added, up from 20.
+  This also settles the open question from the ship-free session: hoon-check.py
+  could not build desk/tests/ in 20+ CPU-minutes, twice.  The file is FINE.
+  The hang is a tool problem, not a code problem, and the record that called it
+  "unmeasured, not failed" was right to.
+
+2. -fhlo!auction-lib-test                                            PASS
+    ALL PASS    29 lines    elapsed 8 s
+  Including, in the ship's own words:
+    PASS  tie goes to the HIGHER @p
+    PASS  a listed ship gets Mike's words
+    PASS  the refusal names no auction
+    PASS  0.05 a token is the reserve itself
+    PASS  the sentence the form prints
+  The first of those is item (a)'s check: the comment now says what ++clear
+  does, and a ship has just agreed about which @p wins a tie.
+
+3. -fhlo!auction-proof [%most 50.000]                                PASS
+  The live read, off the running agent and not off the library:
+    most/50.000: per=50.000 tokens=6.162 most=308.100.000
+                 reserve=308.100.000 below=%.n
+    PASS  the read is the price typed
+    PASS  one lot is 6,162 tokens
+    PASS  the ceiling is per x 6,162
+    PASS  the reserve is the whole lot's
+    PASS  below the reserve is told to the form
+    PASS  the text read is the view's text
+    PASS  the text says the most you could pay
+    PASS  and that the winner pays the second-highest bid
+    the form would print: 0.050000 x 6,162 = 308.100000 USDC, the most you
+    could pay (the winner pays the second-highest bid).
+    ALL PASS    9 lines    elapsed 4 s
+  That last line is the whole of Mike's second ask, printed by a ship.
+
+4. -fhlo!auction-proof [%bars ~zod]                                  PASS
+    bars: {}
+    PASS  ~zod is not listed, and not refused as a defaulter
+    ~zod eligible: yes
+    the words a listed ship gets: This ship can't bid. It won an earlier lot
+    and didn't pay.
+    ALL PASS    elapsed 2 s
+  The step judges BOTH ways now, which is the point of it: an unlisted ship
+  must NOT get the bar's words.  On a host with an empty bars map that is the
+  only half a fake ship can show -- the listed half still needs the default
+  -> bar -> refusal loop, which needs a stub relay and a signing key, and is
+  written up as the owed rig in banned-bidders-20261217.txt section 5.
+  The bars map read empty from /x/bars, which also shows the read is host-only
+  and holds what it should.
+
+5. -fhlo!escrow-proof                                                PASS
+  Not one of the four, but owed by the same debt and more important than any
+  of them: this is the whole ledger suite run against the STATE-10 agent, the
+  one item (b) rewrote.
+    29 checks, ALL PASS, elapsed 5 s
+  The two "HALTED: invariant failed" lines in the middle (I1 conservation,
+  I2 solvency) are checks 12 and 13 doing their job -- the proof halts the
+  ledger on purpose and then clears it.  A run without those lines would be
+  the broken one.
+  So every rule the ledger had before Confirm still holds after it: the
+  claims, the app receipts, the vendor signature of rule 15, the permits, the
+  caps, the roles, the four refusals in words a ship can read.
+
+6. -fhlo!backup-restore-proof %arm / %dump / openssl / %check         PASS
+  (b) edited this thread too -- four occurrences of state-9 became state-10 --
+  so the off-site backup had to be re-proved end to end, not just compiled:
+    %arm    ARMED: the ledger now has a sandbox signer at 0x61dc.57c4...
+            (a throwaway key, derived from the time, held in no file)
+    %dump   DUMPED 1639 bytes to /fhlo/ledger-backup.txt
+            -- that is /x/backup reading a state-10 ledger, which is the
+               line of item (b) that could have broken quietly
+    seal    bytes 1639 plain, 1664 sealed
+            plain 394fd8a8...055b   (aes-256-cbc, pbkdf2, 600,000 rounds)
+    test    plain and restored sha256 identical
+    restore RESTORE OK: byte for byte, 1639 bytes; cmp agrees
+    %check  PASS  the dump has no signer key, and the ledger has one
+            PASS  the dump is the whole ledger: seq, genesis, flags, notices
+            PASS  encrypt, decrypt, commit: the text is unchanged
+            PASS  and it cues back to the ledger the agent holds now
+            ALL PASS, elapsed 3 s
+  The passphrase was made from /dev/urandom for this run and deleted after it.
+  The sealed file is a sandbox ledger with a throwaway key and is not secret;
+  the real key is not in this repo and never will be (spec section 16 point 9).
+
+7. WHAT THE NEXT SESSION SHOULD BUILD, AND A FINDING THAT MAKES IT CHEAP
+  in-app-confirm-20261217.txt lists five wiring checks as owed and says the
+  spoofed-src one needs a second ship.  THAT IS WRONG, and finding it out is
+  the most useful thing this session learned:
+    a thread's poke arrives with src = our ship, but ++confirm's test is
+    =(src.bowl who.req) -- it compares src against the WHO THE REQUEST NAMES.
+    A thread can therefore ask for a panel that names ~nec and then confirm
+    it as ~zod, and that IS the spoof, driven from one ship with no relay.
+  So four of the five are drivable in a new desk/ted/confirm-proof.hoon on a
+  single fake ship:
+    - %allow ~zod [%app-agent %shop], then %confirm-ask -> panel on
+      /confirm/[ship] and at /x/confirm/[ship]
+    - a panel naming another ship, confirmed by ~zod: must nack
+    - the payer's own %confirm: receipt in the vault, panel gone, balances
+      moved, and the SAME nonce again refused (replay)
+    - expires in the past: refused
+  Only the fifth, a real %9 pier coming forward to %10 through ++on-load,
+  still needs a pier booted on the old state; a fresh |install takes
+  ++on-init and cannot show it.
+
+WHAT IS STILL NOT PROVED ON A SHIP
+  - the write half of the bar (a winner defaults, ++result lists him, his next
+    bid is refused): needs the relay rig, unchanged from section 5.
+  - the confirm wiring (panel opens, spoofed confirm nacked, payer settles,
+    replay and expiry refused, %9 -> %10 on-load): the ship-free probe covers
+    all five rules, 49 checks; the ship has shown that the agents boot, that
+    the ledger's 29 checks survive the rewrite and that /x/backup still reads
+    a state-10 ledger.  Section 7 says how to close four of the five.
+
+THE SHIP WAS PUT DOWN WITH |exit, as FLANK-SPEED requires and never a kill:
+  airdrop-rig exit zod   -> zod stopped
+  airdrop-rig clean zod  -> removed /tmp/money-fakes/zod
+  the server flock /tmp/fhloston-fakeship.lock is unheld; available 2,684 MB.

@@ -1,0 +1,378 @@
+Sepolia, 28 December 2026: the mint rehearsed from end to end, with test officers (decision log entry 32)
+Script: tools/mint-run.mjs, settings mint/sepolia-rehearsal.json, live at commit 1a1d4a9.  No source was published.
+
+RESULTS
+  live, in three runs with the officers signing in between    58 + 25 + 31 = 114 passed, 0 failed
+  DRILL A and the part marked "48 hours on" were SIMULATED on the live contracts: nothing was sent for them.
+  Every other line below with a transaction hash is on chain.
+  the same script, simulated, the token of fhlo-mint-contract  ALL PASS: 101 passed, 0 failed
+  the same script, simulated, the later split-mint token       ALL PASS: 96 passed, 0 failed
+  the v2 vault's own tests, with the one added view            121 PASS, 0 FAIL
+  the finished live run, started once more: it sent nothing and stopped at the end
+
+======== LIVE RUN 1
+FHLO mint, mint-rehearsal -- LIVE ON SEPOLIA, the token of branch fhlo-mint-contract, minted to the officers
+2026-12-28T18:54:45.807Z  commit 1a1d4a9  compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+1. PREFLIGHT
+  PASS  node 1 is on the right chain  (11155111)
+  PASS  node 2 is on the right chain  (11155111)
+  PASS  the contracts are exactly the committed ones  ()
+  PASS  the deployer key is the deployer  (0x4430CfFd99D29EDa9318e74E540e10998b8ddc40)
+  PASS  deployer, permit signer, extraction, Windfall and every officer are different addresses  (7)
+  PASS  node 1: the standard Safe singleton is byte for byte Safe 1.4.1
+  PASS  node 2: the standard Safe singleton is byte for byte Safe 1.4.1
+  PASS  node 1: the standard Safe factory is byte for byte Safe 1.4.1
+  PASS  node 2: the standard Safe factory is byte for byte Safe 1.4.1
+  PASS  node 1: the standard Safe handler is byte for byte Safe 1.4.1
+  PASS  node 2: the standard Safe handler is byte for byte Safe 1.4.1
+  PASS  the payment token has 6 decimals  (6)
+  PASS  there is an Azimuth contract
+  PASS  the deployer can pay for 45,000,000 gas  (has 0.602491827115185927 ETH)
+  PASS  and has nothing else waiting  (46)
+  PASS  the first auction opens 2026-12-28T20:54:36.000Z, at least half an hour from now
+
+2. THE OFFICERS' SAFE
+  Safe 0xA93132F16085C3B2dC5CE3646099975e77d7e153
+    0xc377a4e29bac31d6b37cb0bf119150e276dfbc0f0b45fa6f7124b0c59c9278ad  gas 1483477  block 12431689
+  PASS  it is Safe 1.4.1  (1.4.1)
+  PASS  its owners are the officers, and only they  (0x44062768F686990588f031592453Af87841Ad631,0x6184C56471c8D19925f58955A06d80a88832c667,0xEd926fEcD946704B94CbE019C99EA1E7E96d2D6d)
+  PASS  2 of 3 must sign  (2)
+  PASS  it runs the standard Safe code  (373389394463453170563902478002223176709740906010)
+  PASS  no guard is set  (0)
+  PASS  its fallback handler is the standard one  (1444535200921506956778134748351120079420986616985)
+  PASS  no module can act without the officers  (0)
+
+3. THE VAULT, THE RESERVE AND THE AUCTION
+  EcdsaVerifier.sol 0x5C11d7240135d53DB4633588007c5b3cb07B176F
+    0x78b6bbe1c71a84e21371734bbf65cdf8757fbe942cd48d72fed73533301744c1  gas 1425608  block 12431691
+  FhloWithdrawal.sol 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+    0xd0a15e58e95c65ea8e58b299ededa8900e06c4c181b3d2c8a20ae2fe26475b51  gas 15362965  block 12431693
+  FhloReserve.sol 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+    0xc60061d5189bc54ded8e5746fc616a91e7a0f6380008ae82666e8c250a6b62f5  gas 3238363  block 12431695
+  FhloAuction.sol 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02
+    0x1c8edacba16a93d07a85cfdb79f4ad7e5dff75ad7de2e00d01afa3eeb3dc98d6  gas 12284174  block 12431697
+
+4. THEY POINT AT EACH OTHER, BEFORE ANY FHLO EXISTS
+  PASS  node 1: EcdsaVerifier.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 2: EcdsaVerifier.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 1: FhloWithdrawal.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 2: FhloWithdrawal.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 1: FhloReserve.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 2: FhloReserve.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 1: FhloAuction.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 2: FhloAuction.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  permits are signed by the escrow key  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  the vault pays the token to come  (0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b)
+  PASS  the vault's pause is the officers' Safe  (0xA93132F16085C3B2dC5CE3646099975e77d7e153)
+  PASS  the vault names the permit key  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  the vault has one signer  (1)
+  PASS  the vault is open  (false)
+  PASS  the reserve holds the token to come  (0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b)
+  PASS  lots go to the vault  (0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B)
+  PASS  only the auction releases lots  (0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02)
+  PASS  the Windfall address  (0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171)
+  PASS  the term starts 2026-12-28T20:54:36.000Z  (1798491276)
+  PASS  and ends 2126-12-29T20:54:36.000Z  (4954251276)
+  PASS  the auction sells from the reserve  (0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6)
+  PASS  the auction's pause is the officers' Safe  (0xA93132F16085C3B2dC5CE3646099975e77d7e153)
+  PASS  winning USDC goes to the extraction wallet  (0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee)
+  PASS  bids are in USDC  (0xa8003837f9aB575Ef56b3046Cdfa5650105A087c)
+  PASS  bidders are read from Azimuth  (0x4FD34af575fb7Bfac6575445f4C90Fc3CF0f2Ae9)
+  PASS  the reserve price, in millionths of a dollar  (50000)
+  PASS  the auction is not paused  (false)
+
+5. THE MINT
+  FhloToken.sol 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b
+    0x9bfc905401d7ff50ccf5c334276476ad37275b60e0d0ecb3d8db0239a76e6eba  gas 3429736  block 12431699
+  PASS  node 1: FhloToken.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  node 2: FhloToken.sol on chain is the compiled code, apart from its own fixed settings
+  PASS  the token cannot call out, delegate, create or self-destruct
+  PASS  the supply is 26,467,541,648,250 FHLO  (26467541648250000000000000000000)
+  PASS  with 18 decimals  (18)
+  PASS  all of it is in the officers' Safe  (26467541648250000000000000000000)
+  PASS  the deployer has none  (0)
+  PASS  the token refuses every back-door call (mint, burn, owner, pause, fee, upgrade and so on)  (11)
+
+6. THE OFFICERS MOVE THE MONEY WHERE IT STAYS
+
+NEXT: 2 of the 3 officers sign each of these with tools/mint-sign.mjs, then run this again.
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/fund-the-reserve.json  (0 so far)
+    send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+    hash 0x3e20ab66621b468116ac3914eb1b2433c111b8947184bd3c2b36eeb769e22425
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/fund-the-vault.json  (0 so far)
+    send 26,465,588,477,952 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+    hash 0x1ed21084c59738064129c2f7c4a80c1707dedc5b0d7791c771d6fcec2de88a00
+
+ALL PASS: 58 passed, 0 failed
+
+======== THE OFFICERS SIGN, tools/mint-sign.mjs
+--- a key that is not an officer's
+request   fund-the-reserve
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 0
+it will   send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+hash      0x3e20ab66621b468116ac3914eb1b2433c111b8947184bd3c2b36eeb769e22425
+REFUSED: 0xC47d33c32AC4435F4Fd65E8828F172d391352b80 is not an officer
+exit 1
+--- a request altered after its hash was made
+request   fund-the-reserve
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 5
+it will   send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+hash      0xe2d9b3e66fcc6609cb341251216f135a7a7594e3797a69550b5994f71a2bf31e
+REFUSED: the hash in the request is not the hash of what it says
+exit 1
+--- the officers
+request   fund-the-reserve
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 0
+it will   send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+hash      0x3e20ab66621b468116ac3914eb1b2433c111b8947184bd3c2b36eeb769e22425
+signed by 0x44062768F686990588f031592453Af87841Ad631
+request   fund-the-reserve
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 0
+it will   send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+hash      0x3e20ab66621b468116ac3914eb1b2433c111b8947184bd3c2b36eeb769e22425
+signed by 0xEd926fEcD946704B94CbE019C99EA1E7E96d2D6d
+request   fund-the-vault
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 1
+it will   send 26,465,588,477,952 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+hash      0x1ed21084c59738064129c2f7c4a80c1707dedc5b0d7791c771d6fcec2de88a00
+signed by 0x6184C56471c8D19925f58955A06d80a88832c667
+request   fund-the-vault
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 1
+it will   send 26,465,588,477,952 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+hash      0x1ed21084c59738064129c2f7c4a80c1707dedc5b0d7791c771d6fcec2de88a00
+signed by 0xEd926fEcD946704B94CbE019C99EA1E7E96d2D6d
+
+======== LIVE RUN 2
+FHLO mint, mint-rehearsal -- LIVE ON SEPOLIA, the token of branch fhlo-mint-contract, minted to the officers
+2026-12-28T18:58:07.123Z  commit 1a1d4a9  compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+2. THE OFFICERS' SAFE
+  Safe 0xA93132F16085C3B2dC5CE3646099975e77d7e153
+    0xc377a4e29bac31d6b37cb0bf119150e276dfbc0f0b45fa6f7124b0c59c9278ad  gas 1483477  block 12431689
+
+3. THE VAULT, THE RESERVE AND THE AUCTION
+  EcdsaVerifier.sol 0x5C11d7240135d53DB4633588007c5b3cb07B176F
+    0x78b6bbe1c71a84e21371734bbf65cdf8757fbe942cd48d72fed73533301744c1  gas 1425608  block 12431691
+  FhloWithdrawal.sol 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+    0xd0a15e58e95c65ea8e58b299ededa8900e06c4c181b3d2c8a20ae2fe26475b51  gas 15362965  block 12431693
+  FhloReserve.sol 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+    0xc60061d5189bc54ded8e5746fc616a91e7a0f6380008ae82666e8c250a6b62f5  gas 3238363  block 12431695
+  FhloAuction.sol 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02
+    0x1c8edacba16a93d07a85cfdb79f4ad7e5dff75ad7de2e00d01afa3eeb3dc98d6  gas 12284174  block 12431697
+
+5. THE MINT
+  FhloToken.sol 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b
+    0x9bfc905401d7ff50ccf5c334276476ad37275b60e0d0ecb3d8db0239a76e6eba  gas 3429736  block 12431699
+
+6. THE OFFICERS MOVE THE MONEY WHERE IT STAYS
+  PASS  fund-the-reserve: one officer's signature is not enough  (GS020)
+  PASS  fund-the-reserve: nor is the same one twice  (GS026)
+  fund-the-reserve: 0x8b5d98f320f768df73fef0ac94c52c4affee89cb61dc30ad69d1c854494ffc76  gas 285029  block 12431703
+    signed by officer 1 and officer 3: send 1,953,170,298 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+  PASS  fund-the-vault: one officer's signature is not enough  (GS020)
+  PASS  fund-the-vault: nor is the same one twice  (GS026)
+  fund-the-vault: 0x4652493f7bfa1aac9fdafcaa44d5febce4e4a87ba3f94a38efdd4cb2f7dd7bd5  gas 175457  block 12431705
+    signed by officer 2 and officer 3: send 26,465,588,477,952 tokens of 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b to 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+  PASS  the reserve holds 1,953,170,298 FHLO  (1953170298000000000000000000)
+  PASS  the vault holds 26,465,588,477,952 FHLO, 6,162 for each of 2^32 points  (26465588477952000000000000000000)
+  PASS  the officers hold none  (0)
+  PASS  the deployer holds none  (0)
+  PASS  the deployer cannot release a lot  (NotTheAuction)
+  PASS  nor can the officers, all together  (NotTheAuction)
+  PASS  and there is no Windfall before the end  (TermNotOver)
+  PASS  the deployer cannot pause the auction  (NotTheManager)
+  PASS  one officer alone cannot pause the auction  (NotTheManager)
+  PASS  the deployer cannot pause the vault  (NotAdmin)
+  PASS  one officer alone cannot pause the vault  (NotAdmin)
+
+7. THE LEDGER READS THE CHAIN (the real agent, off-ship)
+  PASS  the ledger takes its 12 settings
+  PASS  both nodes tell the ledger that the reserve holds exactly 1953170298 FHLO
+  PASS  both nodes tell the ledger that the vault holds exactly 26465588477952 FHLO
+  PASS  the books meet the chain: the ledger is open
+  PASS  the ledger signs mint-1, 40 FHLO, by itself
+  PASS  the ledger signs mint-2, 40 FHLO, by itself
+  PASS  the ledger signs mint-3, 40 FHLO, by itself
+  PASS  the ledger signs mint-4, 40 FHLO, by itself
+
+MINT DAY ENDS HERE.  Gas so far: 37684809
+  officers' Safe 0xA93132F16085C3B2dC5CE3646099975e77d7e153  https://sepolia.etherscan.io/address/0xA93132F16085C3B2dC5CE3646099975e77d7e153
+  verifier       0x5C11d7240135d53DB4633588007c5b3cb07B176F  https://sepolia.etherscan.io/address/0x5C11d7240135d53DB4633588007c5b3cb07B176F
+  w1             0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B  https://sepolia.etherscan.io/address/0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+  reserve        0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6  https://sepolia.etherscan.io/address/0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+  auction        0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02  https://sepolia.etherscan.io/address/0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02
+  token          0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b  https://sepolia.etherscan.io/address/0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b
+  Windfall       0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171  https://sepolia.etherscan.io/address/0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171
+  extraction     0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee  https://sepolia.etherscan.io/address/0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee
+
+DRILL A. ONE LOT SOLD, AND THE END OF THE TERM (simulated on this state, nothing sent)
+  a free test point: (simulated)  gas 126418
+  test USDC: (simulated)  gas 42580
+  approve: (simulated)  gas 128251
+  bid: (simulated)  gas 723232
+  reveal: (simulated)  gas 263421
+  settle: (simulated)  gas 343937
+  PASS  a paid lot of 6,162 goes into the 2-of-3 vault  (6162000000000000000000)
+  PASS  out of the reserve  (6162000000000000000000)
+  PASS  and a lone bidder pays the reserve price to the extraction wallet  (308100000)
+  windfall, sent by anybody: (simulated)  gas 134148
+  PASS  after 36,525 days the rest goes to the Windfall address  (1953164136000000000000000000)
+  PASS  and the reserve is empty  (0)
+
+DRILL B. A PERMIT IS PAID, THEN THE OFFICERS PRESS BOTH PAUSES
+  PASS  the vault works out the ledger's own digest  (0xc74140eaf2f57bf4423e4f392404e907f4ba8b0176c511bfaf1626a132fd0d6f)
+  withdraw mint-1: 0xe655d05759bac8215e7b9e0a2566ccecd9479ba92f37880af05c8fd1b7c708d9  gas 272462  block 12431724
+  PASS  the holder has exactly 40 FHLO  (40000000000000000000)
+  PASS  and the same permit pays once only  (PermitUsed)
+
+NEXT: 2 of the 3 officers sign each of these with tools/mint-sign.mjs, then run this again.
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/pause-the-vault.json  (0 so far)
+    pause the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B at once, except for permits under root 0x48db440860e712389f9f91976e9e6e0d5a3cf16aac87520300de13c3733f2468
+    hash 0xdbdf6d64365a6ee7782a67851e51b4adbbc662a09c9c50ba4eea9e984aa8f8e6
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/ask-to-lift-the-pause.json  (0 so far)
+    propose to the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B, to happen 48 hours later: lift the pause
+    hash 0xdb9f437b2b2c26305698df42a61c5f6193f496b336afb665fcf4409ea5e971c8
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/pause-the-auction.json  (0 so far)
+    pause the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 at once; this voids every open lot
+    hash 0xa19bf725e24284cb3703febd2327c16fc76bf6d7c1a292985519f89eacce84c8
+  /path/to/fhloston-tools/sepolia/mint-rehearsal/notice-to-restart.json  (0 so far)
+    give 30 days' notice that the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 starts again
+    hash 0x97ad4c1bf8bb1ea1bbb63556ad41f37a3dfdb3b5b0368117ccf27b57e9f272d4
+
+ALL PASS: 31 passed, 0 failed
+
+======== THE OFFICERS SIGN, tools/mint-sign.mjs
+request   pause-the-vault
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 2
+it will   pause the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B at once, except for permits under root 0x48db440860e712389f9f91976e9e6e0d5a3cf16aac87520300de13c3733f2468
+hash      0xdbdf6d64365a6ee7782a67851e51b4adbbc662a09c9c50ba4eea9e984aa8f8e6
+signed by 0x44062768F686990588f031592453Af87841Ad631
+request   pause-the-vault
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 2
+it will   pause the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B at once, except for permits under root 0x48db440860e712389f9f91976e9e6e0d5a3cf16aac87520300de13c3733f2468
+hash      0xdbdf6d64365a6ee7782a67851e51b4adbbc662a09c9c50ba4eea9e984aa8f8e6
+signed by 0x6184C56471c8D19925f58955A06d80a88832c667
+request   ask-to-lift-the-pause
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 3
+it will   propose to the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B, to happen 48 hours later: lift the pause
+hash      0xdb9f437b2b2c26305698df42a61c5f6193f496b336afb665fcf4409ea5e971c8
+signed by 0x6184C56471c8D19925f58955A06d80a88832c667
+request   ask-to-lift-the-pause
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 3
+it will   propose to the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B, to happen 48 hours later: lift the pause
+hash      0xdb9f437b2b2c26305698df42a61c5f6193f496b336afb665fcf4409ea5e971c8
+signed by 0xEd926fEcD946704B94CbE019C99EA1E7E96d2D6d
+request   pause-the-auction
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 4
+it will   pause the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 at once; this voids every open lot
+hash      0xa19bf725e24284cb3703febd2327c16fc76bf6d7c1a292985519f89eacce84c8
+signed by 0x44062768F686990588f031592453Af87841Ad631
+request   pause-the-auction
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 4
+it will   pause the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 at once; this voids every open lot
+hash      0xa19bf725e24284cb3703febd2327c16fc76bf6d7c1a292985519f89eacce84c8
+signed by 0xEd926fEcD946704B94CbE019C99EA1E7E96d2D6d
+request   notice-to-restart
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 5
+it will   give 30 days' notice that the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 starts again
+hash      0x97ad4c1bf8bb1ea1bbb63556ad41f37a3dfdb3b5b0368117ccf27b57e9f272d4
+signed by 0x44062768F686990588f031592453Af87841Ad631
+request   notice-to-restart
+chain     11155111
+Safe      0xA93132F16085C3B2dC5CE3646099975e77d7e153   number 5
+it will   give 30 days' notice that the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 starts again
+hash      0x97ad4c1bf8bb1ea1bbb63556ad41f37a3dfdb3b5b0368117ccf27b57e9f272d4
+signed by 0x6184C56471c8D19925f58955A06d80a88832c667
+
+======== LIVE RUN 3
+FHLO mint, mint-rehearsal -- LIVE ON SEPOLIA, the token of branch fhlo-mint-contract, minted to the officers
+2026-12-28T19:03:12.526Z  commit 1a1d4a9  compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+2. THE OFFICERS' SAFE
+  Safe 0xA93132F16085C3B2dC5CE3646099975e77d7e153
+    0xc377a4e29bac31d6b37cb0bf119150e276dfbc0f0b45fa6f7124b0c59c9278ad  gas 1483477  block 12431689
+
+3. THE VAULT, THE RESERVE AND THE AUCTION
+  EcdsaVerifier.sol 0x5C11d7240135d53DB4633588007c5b3cb07B176F
+    0x78b6bbe1c71a84e21371734bbf65cdf8757fbe942cd48d72fed73533301744c1  gas 1425608  block 12431691
+  FhloWithdrawal.sol 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+    0xd0a15e58e95c65ea8e58b299ededa8900e06c4c181b3d2c8a20ae2fe26475b51  gas 15362965  block 12431693
+  FhloReserve.sol 0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+    0xc60061d5189bc54ded8e5746fc616a91e7a0f6380008ae82666e8c250a6b62f5  gas 3238363  block 12431695
+  FhloAuction.sol 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02
+    0x1c8edacba16a93d07a85cfdb79f4ad7e5dff75ad7de2e00d01afa3eeb3dc98d6  gas 12284174  block 12431697
+
+5. THE MINT
+  FhloToken.sol 0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b
+    0x9bfc905401d7ff50ccf5c334276476ad37275b60e0d0ecb3d8db0239a76e6eba  gas 3429736  block 12431699
+
+6. THE OFFICERS MOVE THE MONEY WHERE IT STAYS
+
+7. THE LEDGER READS THE CHAIN (the real agent, off-ship)
+  PASS  the ledger takes its 12 settings
+  PASS  both nodes tell the ledger that the reserve holds exactly 1953170298 FHLO
+  PASS  both nodes tell the ledger that the vault holds exactly 26465588477952 FHLO
+  PASS  the books meet the chain: the ledger is open
+  PASS  the ledger signs mint-1, 40 FHLO, by itself
+  PASS  the ledger signs mint-2, 40 FHLO, by itself
+  PASS  the ledger signs mint-3, 40 FHLO, by itself
+  PASS  the ledger signs mint-4, 40 FHLO, by itself
+
+MINT DAY ENDS HERE.  Gas so far: 37224323
+  officers' Safe 0xA93132F16085C3B2dC5CE3646099975e77d7e153  https://sepolia.etherscan.io/address/0xA93132F16085C3B2dC5CE3646099975e77d7e153
+  verifier       0x5C11d7240135d53DB4633588007c5b3cb07B176F  https://sepolia.etherscan.io/address/0x5C11d7240135d53DB4633588007c5b3cb07B176F
+  w1             0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B  https://sepolia.etherscan.io/address/0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B
+  reserve        0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6  https://sepolia.etherscan.io/address/0x6c8Ee08F8574F95488Fed48936a83eBF44BFA1F6
+  auction        0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02  https://sepolia.etherscan.io/address/0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02
+  token          0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b  https://sepolia.etherscan.io/address/0xb3c51E7D3c539bF668E8834c8C9cb9BcEe88e12b
+  Windfall       0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171  https://sepolia.etherscan.io/address/0x513ec1de4aD2e14CEc0791eBF92D64EDF181e171
+  extraction     0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee  https://sepolia.etherscan.io/address/0xbB42fa5271f620AF9b13E6B11EAc62E3397869ee
+
+DRILL B. A PERMIT IS PAID, THEN THE OFFICERS PRESS BOTH PAUSES
+  PASS  pause-the-vault: one officer's signature is not enough  (GS020)
+  PASS  pause-the-vault: nor is the same one twice  (GS026)
+  pause-the-vault: 0x8e72e7882a1e592582539ea5a7847eac78e694d05b5e2d4edfff775fd2e71bf6  gas 284384  block 12431746
+    signed by officer 1 and officer 2: pause the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B at once, except for permits under root 0x48db440860e712389f9f91976e9e6e0d5a3cf16aac87520300de13c3733f2468
+  PASS  ask-to-lift-the-pause: one officer's signature is not enough  (GS020)
+  PASS  ask-to-lift-the-pause: nor is the same one twice  (GS026)
+  ask-to-lift-the-pause: 0xca8a534001b3850319684887e1ec7756b4d8123e5a0c5adef58f350f7b8f3820  gas 399704  block 12431748
+    signed by officer 2 and officer 3: propose to the vault 0x9c45DA71E00d8786F9488ee9fE7f3aE96ab9fC1B, to happen 48 hours later: lift the pause
+  PASS  pause-the-auction: one officer's signature is not enough  (GS020)
+  PASS  pause-the-auction: nor is the same one twice  (GS026)
+  pause-the-auction: 0xdd5f9e35d95483e2de90c0a98e2fd62f63b5af7f645d76fde750c59b059ed1eb  gas 282311  block 12431750
+    signed by officer 1 and officer 3: pause the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 at once; this voids every open lot
+  PASS  notice-to-restart: one officer's signature is not enough  (GS020)
+  PASS  notice-to-restart: nor is the same one twice  (GS026)
+  notice-to-restart: 0x9e0e6c133a4b448ffd8d3b0ab1473c5ee7542f7810bf4828eac3011d905df2a5  gas 75448  block 12431752
+    signed by officer 1 and officer 2: give 30 days' notice that the auction 0x193e973Fb4dB62E790CfC97F7Ef79B98b9409a02 starts again
+  PASS  the vault is paused at once  (true)
+  PASS  and so is the auction  (true)
+  PASS  a permit that is not on the pause list is not paid  (PausedNotListed)
+  withdraw mint-2: 0x8b810ad7166ddb8cacc7c46f61db5e3641e00d81fa2536c7fd186dc0b6352ab2  gas 180499  block 12431754
+  PASS  a permit on the list still is
+  PASS  the vault does not open again before 48 hours  (TooEarly)
+  PASS  the auction starts again 2027-01-27T20:54:36.000Z, after 30 days' notice
+  -- 48 hours on (simulated)
+  anybody lifts the pause: (simulated)  gas 49718
+  PASS  the vault is open  (false)
+  withdraw mint-3: (simulated)  gas 174530
+  PASS  and the permit it had held back is paid
+  PASS  and after its notice the auction is open  (false)
+
+Gas in all: 38670917
+
+ALL PASS: 25 passed, 0 failed

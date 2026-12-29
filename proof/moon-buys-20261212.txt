@@ -1,0 +1,58 @@
+A moon may buy, and may play, but may never sell
+================================================
+12 December 2026, ~23:3x UTC.  One FAKE ship, ~zod, pier /tmp/money-fakes/zod,
+|exited and the pier removed.  No real ship, no deploy, no key.
+
+MIKE'S CHANGE TO RULE 12 (12 December 2026)
+  A moon may BUY a service -- paying with tokens its planet granted it -- and
+  take the signed receipt.  It may move its WHOLE balance into a game app to
+  play under that app's rules, the app giving back what is left (rule 27).  It
+  may never SELL a service and never bid at the auction (rule 18).  Each
+  subscription charge is a separate purchase with its own signed receipt.
+
+HOW THE KERNEL SAYS IT
+  One test became two, in lib/fhlo-escrow:
+    ++payer-why   who may be charged.  A comet never; a moon YES.
+    ++payee-why   who may be paid.  A comet never; a moon NEVER.
+  %move-in no longer refuses a moon, so a moon's whole balance goes into an
+  app and %move-out gives the remainder back to that same moon.  Neither
+  carries an amount field, so nothing partial can be written down, and no arm
+  hands a moon's balance to anybody else.  A subscription needs no new rule:
+  the ledger is idempotent on app/id, so the same receipt lands once and the
+  next charge is a new receipt -- and no arm expresses a standing authority to
+  charge again.
+
+WHAT RAN, AND WHAT IT SAID
+  install                    gall booted all four agents.
+  -test /=fhlo=/tests        ok=%.y.  64 arms OK, 0 FAILED (16 escrow, of
+                             which 5 are the new payer/payee arms; 19 auction;
+                             29 airdrop).
+  -fhlo!escrow-proof         ALL PASS, 18 of 18, I1/I2/I3 by scry after each.
+    check 18, new, on the ledger itself:
+      %grant p1 -> m1 40                        m1 player 40
+      %move-in %demo m1                         m1 player 0, m1 in app 40
+      %receipt 'r6' [m1 -> p1 10]               m1 30, vendor p1 12.532
+      %receipt 'r7' [m1 -> p1 10]               m1 20, vendor p1 12.542
+      %receipt 'r7' again                       REFUSED, m1 still 20
+      %receipt 'r8' [p1 -> m1 1]                REFUSED: a moon never sells
+      %transfer 't3' [p1 -> m1 1]               REFUSED: same rule
+      %receipt 'r9' [comet -> p1 1]             REFUSED: a comet buys nothing
+      %move-out %demo m1                        m1 player 20, m1 in app 0
+      %lot-pending 8 m1                         REFUSED: a moon never bids
+      %grant 'g6' m1 -> p1                      REFUSED: a moon never grants
+      %withdraw-request/-confirm 'wm2' m1 20    m1 player 0 (rule 16)
+    check 15 was corrected, not worked around: it used to require that a moon
+    could not %move-in and could not pay at all.  The amendment makes both
+    legal, so those two lines became the refusal that still stands -- a moon
+    being PAID -- and check 18 carries the buying side.
+  /x/eligible/<a moon> on %fhlo-auction        [~ 'moons may not bid']
+
+THE SPEC
+  /path/to/fhloston-specs/fhlo-kernel-spec.md rule 12 now carries the amendment,
+  with the sentence it replaces kept verbatim in the note below the thirty, and
+  rule 15 points at it.  Nothing else in the thirty changed.
+
+HOUSE RULES KEPT
+  One fake ship under the server-wide flock; boot floor 2,500 MB (3,000 MB
+  available); swap grew 224 MB of the 500 the guard allows; |exit only; branch
+  kernel-split, main untouched.

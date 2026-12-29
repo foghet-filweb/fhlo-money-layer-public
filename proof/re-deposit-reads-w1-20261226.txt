@@ -1,0 +1,76 @@
+A re-deposit waits for a fresh reading of W1: proof record, 26 December 2026
+Code: commit 45df81c, branch reserve-auction (the audit ran on f09cadf, the same Hoon). Nothing was sent to any chain and
+no real ship was used.
+
+1. The fault, on the code before (41f145c), from proof/top-up-reads-w1-20261226.txt:
+   a re-deposit with nothing to spare: FROZEN bal=6062 over=-100
+   The same order of events now (first case of part 6 below): credited, no freeze.
+
+2. The compile of sur, lib and the four agents passes, and the eight off-ship evals:
+   withdraw-eval 82, top-up-eval 32, confirm-eval 67, grant-eval 18, auction-eval 32, auto-sign-eval 59,
+   reconcile-eval 24, top-up-read-eval 41. No failures.
+
+3. tools/sepolia-reserve.mjs rehearse (simulated, every day and the sale): 71 passed, 0 failed.
+
+4. One earlier run of top-up-read-eval printed 8 FAILED, all "did not run". The cause was the tool, not the ledger:
+   `urbit eval` drops text from the middle of its output once a 64 KB pipe is full, and exits 0. Shown on its own: of
+   30,000 numbers printed to a slow pipe 19,817 were lost, and none to a file. tools/ledger-eval.py now uses a file.
+
+5. tools/sepolia-proof.mjs (part 1, finished 23 December) no longer passes its rehearsal: 6 failed. It was last changed
+   before the tight guard, and its first failure is a W1 reading taken before any re-deposit. That it already failed
+   before this change was not confirmed by a run. It was left as it was; tools/sepolia-reserve.mjs covers the ledger.
+
+6. tools/top-up-read-eval.py, the re-deposit part:
+
+-- 6. a re-deposit waits the same way
+PASS  confirmed: nothing credited yet, and both nodes are asked what W1 holds
+PASS  W1 read with the tokens in it: credited, no freeze
+PASS  and it cannot be credited again
+PASS  one block short of deep enough: nothing asked, nothing credited
+PASS  W1 read again and still one token short: FROZEN, as before
+PASS  a node that cannot be read: nothing credited, no freeze, it waits
+PASS  asked again, it is credited once
+PASS  a reading asked for too early credits nothing, and a new one goes out
+PASS  the new one credits it
+PASS  with a top-up of the same id behind it: the first reading credits only the re-deposit
+PASS  and the second reading the top-up
+PASS  two that are more than was ever withdrawn: one credited, the other left pending
+PASS  with a signed permit on the books the vault is asked first
+PASS  and the permit explains the rest: credited, no freeze
+PASS  a frozen ledger credits nothing and does not crash
+PASS  W1 never read: the check is refused
+ALL PASS
+
+7. tools/audit-run.sh, whole, on one fresh fake ~zod, shut down with |exit. First run. deposit-credit-proof now sets the
+   wallets to hold exactly what is owed before each of its two re-deposits and its top-up. The nodes on 8731 and 8732
+   were stand-ins with one fixed answer each. The ship's own lines: "confirmed on chain; reading W1 before it is
+   credited", then "W1 read; credited 40000000000000000000".
+
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. top-up-read-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS
+
+8. tools/sepolia-reserve.mjs live, on a COPY of the live run's state, before the sale may start: 35 passed, 0 failed.
+   It sent no transaction and stopped at "NEXT: day 2, the sale". The real run's state file was not touched.

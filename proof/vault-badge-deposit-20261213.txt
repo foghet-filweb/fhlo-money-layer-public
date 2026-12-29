@@ -1,0 +1,118 @@
+Brief: the vault, receipts for every movement, rule 15's purchase,
+rule 31's vendor badge, and a permit-gated re-deposit that is OFF
+                                                     13 December 2026
+branch kernel-split, fake ~zod, no deploy, no real key, no Sepolia
+main untouched at 0776fa0 (local and origin)
+
+1. THE PERMANENT RECEIPT VAULT (rule 15, "every movement gets a signed
+   receipt").  The receipt is filed by ++commit -- the one gate every
+   balance change already goes through -- so a movement can no more slip
+   past the vault than past rule 28.  An entry with no legs moves
+   nothing and gets no receipt (%lot-pending, %activate, the admin
+   settings, and a %deposit-request, which signs a permit and moves
+   nothing).  A receipt proves itself: digest = keccak-256 of
+   ++receipt-text, a canonical one-line text of its own fields and
+   nothing else, so any reader can re-check it with no ship and no
+   chain; with a signer set the ledger signs that digest too.
+   Searched, queried and recalled by id, ship, app, kind, sequence
+   number, or all three at once (/x/vault/...).  NOTHING is deleted.
+
+   Gap 2 of withdrawal-metamask-shape.md is CLOSED: %withdraw-confirm
+   keeps the permit.  permit-who records the ship it was signed for, so
+   /x/vault/permit/<id> still answers once the pending record is gone.
+
+2. RECEIPTS FOR EVERY MOVEMENT.  A whole balance moving into an app and
+   a withdrawal now carry receipts, not only a purchase -- they fall out
+   of (1) rather than being special-cased.
+
+3. RULE 15's PURCHASE.  A moon's payment to a vendor counts as a
+   purchase only if the VENDOR issued the receipt: the vendor signs
+   app|id|buyer|vendor|amount with the wallet it has active, and escrow
+   checks that the signature recovers that wallet.  A moon's purchase is
+   a receipt of ONE line (rule 12 makes every charge its own purchase).
+   A signature offered by anyone is always checked.  The one-line
+   %transfer form stays: a purchase inside an app that names it is not
+   the ship-to-ship transfer rule 15 forbids.
+
+4. RULE 31, THE VENDOR BADGE.  A planet's app receives money through
+   escrow only after it registers its entity type, state and state
+   business id (all public, with a state-registry lookup button) and the
+   HASH of an image or PDF of its business proof, so a later edit of the
+   file shows and the old hash stays on record.  The EIN is on file and
+   on no scry path.  Money LEAVING an app is never gated: a lapsed badge
+   must not strand a balance.  Swappable: the entity type is an open
+   @tas, and the rule is two pure gates (++registration-why, ++badge-why).
+
+5. THE PERMIT-GATED RE-DEPOSIT, switch OFF at genesis.  Only an L1
+   planet, star or galaxy that has withdrawn; never a moon or a comet.
+   The permit is signed only for a wallet linked to that ship, and only
+   with the switch on -- off, no permit is ever signed, and the contract
+   refuses a deposit with none, so the tokens never move.  The credit is
+   1:1 and comes only from the chain: confirms(bytes32) read through
+   Iris, at least min-confirms blocks (12, a setting), and no answer
+   credits nothing.  `out` is what each ship took out of custody and is
+   the ceiling on what it may put back, so escrow credits only FHLO it
+   paid out itself: rule 22 holds structurally, not by promise.  Rule 28
+   is amended for exactly one kind, %deposit-confirm, and nothing is
+   minted by it.
+
+Checks run on a fake ~zod (fresh pier, final tree)
+  |install our %fhlo            all four agents installed and booted
+  -test /=fhlo=/tests           ok=%.y   118 arms, 0 FAILED
+                                  67 tests/lib/fhlo-escrow (30 before)
+                                  22 tests/lib/fhlo-auction
+                                  29 tests/lib/fhlo-airdrop
+  -fhlo!escrow-proof            ALL PASS 23/23, the four new ones being
+                                  20 rule 31: no badge, no money in; an
+                                     edited proof file shows; the EIN never
+                                  21 rule 15: a moon's purchase needs the
+                                     vendor's signature; the vault searched
+                                  22 a signer: receipts and permits signed,
+                                     and the permit KEPT at confirm
+                                  23 re-deposit: off signs nothing; on,
+                                     gated; no answer credits nothing
+  -fhlo!auction-lib-test        ALL PASS
+  -fhlo!escrow-lib-test         ALL PASS
+
+THE %3 -> %4 MIGRATION WAS RUN, not just compile-checked.  On a second
+fresh pier: install b00c318 (state-3), run that version's escrow-proof
+to ALL PASS 19/19 so the ledger holds 42 entries, four links, two active
+wallets, a pending withdrawal and 220 FHLO withdrawn; then commit the
+new tree over it.  "gall: bumped %fhlo-escrow", and after the upgrade
+/x/totals, /x/status, /x/active and /x/links are BYTE-IDENTICAL to
+before it (genesis 26,467,541,648,250; total-in 800; custody
+26,467,541,648,830; withdrawn 220; next-seq 43; i1/i2/i3 all %.y).  The
+new fields start where a fresh ledger starts them: vault count 0, no
+badge, re-deposit off with 12 blocks, out empty, permits empty.  ++from-3
+invents no receipt for an entry written before the vault existed, and
+credits nothing back for FHLO it did not watch leave.
+
+THE CREDIT PATH WAS RUN END TO END: ted/deposit-credit-proof.hoon, a
+separate thread because it needs a node that answers and escrow-proof
+must not depend on a server outside the ship.  Against a local fake node
+answering 0x…0c (twelve) on 127.0.0.1:8731: permit signed, %deposit-check
+poked, Iris read it, and 40 FHLO moved out of %withdrawn back to
+~sampel-palnet 1:1 -- player 6,062 -> 6,102, withdrawn 100 -> 60, out
+100 -> 60, i1/i2/i3 still %.y, one %deposit-confirm receipt in the vault
+proving itself against the signer's address, the id no longer pending,
+and a further 61 refused while 60 is taken.  ALL PASS.
+
+Boot 3,053 MB available of the 2,500 floor; swap +308 MB of the 500
+allowed; |exit, pier removed, server lock free.
+
+Four compile strikes, all mine, all fixed rather than worked around:
+  nest-fail   ++read-confirms declared (unit @ud) and parse-hex gives
+              (unit @ux): cast the atom, and a unit is [~ x], not `x`
+  syntax      a wide-form call cannot be split over lines; use %+
+  -find       `good-reg(proof-hash 0x0)` mutates the SUBJECT of an arm,
+              not its product.  Bind it with =/ first, or take the
+              varying field as a gate argument (++reg-with)
+  syntax      '_' is not a knot in a path literal, so the vault's
+              search wildcard is 'any'
+
+Two things to know before the next job:
+  - tools/airdrop-rig.sh sync is still broken in this repo (HERE
+    resolves to /), so copy files into the mount instead.
+  - start a throwaway local server under `timeout`: this one was started
+    with nohup and cannot be stopped from a session, because kill and
+    pkill are on the deny list.

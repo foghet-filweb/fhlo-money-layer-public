@@ -1,0 +1,113 @@
+RED-TEAM FINDING 14 -- a denied app agent is kicked off its app's accounts (18 December 2026)
+Commit 4110297 on kernel-split.  Fake ship only.
+
+%deny (or an %allow that leaves a ship out) left the ship's subscription to /app/[app], so it
+kept hearing every balance in the app. lib ++deny-kicks names every /app subscriber that
+`allow` no longer lists as that app's agent (this ship excepted); every admin poke gives each
+a %kick; ++on-watch already refuses a resubscribe.
+
+1. python3 -I tools/withdraw-eval.py: ALL PASS, 5 new checks (denied agent kicked; listed
+   agent not; another app's agent kicked off this one; our ship never; /notice and /confirm
+   subscribers untouched). Negative control (deny-kicks never kicks): 2 FAIL.
+   No ship-level kick check was added (eval only).
+2. tools/audit-run.sh on a fresh fake ~zod at 4110297: AUDIT RUN: ALL PASS
+   (log /path/to/handoffs/redteam-20261218/audit-run-f14.log)
+
+PASS  a withdrawal signed for the pinned wallet is taken
+PASS  the same signature does NOT autPASS  A. withdraw-eval
+PASS  and inside the signed words a person reads
+PASS  no wallet pinned is no withdrawal
+PASS  another amount is not authorized
+PASS  another id is not authorized
+PASS  an expired authorization is refused
+PASS  and a request with no signature at all
+PASS  with the requirement off nothing is asked for
+PASS  with nothing open a wallet may be activated
+PASS  with one open it may not
+PASS  and the refusal names the way out
+PASS  the notice names the cancel poke
+PASS  the nodes are guarded settings
+PASS  and so is every brake that is a number
+PASS  %deny is not: taking a role away stays the host's
+PASS  nor is a switch flip, which has its own message
+PASS  a node set by the switch key is taken
+PASS  an unsigned node is refused
+PASS  a node signed by another key is refused
+PASS  a signature for one node does not set another
+PASS  nor one setting another
+PASS  a signed hold of a day does not shorten it to a second
+PASS  a signed hold of a day sets a day
+PASS  caps are signed as written
+PASS  a role grant is signed with the roles in full
+PASS  an expired setting is refused
+PASS  with no key set nothing is signed
+PASS  a switch message is byte for byte what it was
+PASS  the switch key signs its own successor
+PASS  and the successor cannot sign itself in
+PASS  the withdrawal signature is a switch the key signs
+PASS  a minute past the deadline nothing is asked
+PASS  past the grace it is
+PASS  the grace is past the vault's own deadline
+PASS  with no permit there is nothing on chain to race
+PASS  the chain is asked at its finalized block
+PASS  and never at its latest
+PASS  eth-msg is ethers' hashMessage
+PASS  the throwaway key is the wallet ethers says
+PASS  a wallet's own Sign message links it
+PASS  the bare keccak a wallet cannot sign does not
+PASS  the withdrawal is the same hash
+PASS  and so is a setting
+PASS  a move in names a cap
+PASS  a hand inside the cap settles
+PASS  a hand past it does not
+PASS  nor does the fee that tips it over
+PASS  the refusal names the player and the cap
+PASS  two hands add up
+PASS  and the cap is exact
+PASS  winnings may be lost again
+PASS  but no further
+PASS  the order of lines cannot matter
+PASS  a holder who never moved in has a cap of 0
+PASS  the house can pay back only what it was paid
+PASS  a cap in one app is not a cap in another
+PASS  a second move in adds, never lowers
+PASS  moving out ends the session
+PASS  moving between carries what was left, no more
+PASS  and leaves nothing behind
+PASS  open withdrawals of one ship add up
+PASS  another ship's do not count
+PASS  the old reading took a request past the cap
+PASS  counting the open ones refuses it
+PASS  and the cap is still exact
+PASS  sandbox, no contract: paid at once, as before
+PASS  live, no contract: refused, never paid on the relay's word
+PASS  contract set: ASK the nodes, even in a sandbox
+PASS  contract set, live: ask
+PASS  contract set, no second node: refused
+PASS  an ask already in flight: refused
+PASS  a stale ask may be sent again
+PASS  the call is collected(uint256) on auction 7
+PASS  only exactly 1 is collected
+PASS  a denied agent is kicked off its app
+PASS  the agent still listed is not
+PASS  an agent of another app is kicked off this one
+PASS  this ship may always listen
+PASS  a ship's own notices are not an app's
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  permit-proof
+PASS  the dump has no signer key, and the ledger has one
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+AUDIT RUN: ALL PASS

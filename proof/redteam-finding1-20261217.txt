@@ -1,0 +1,168 @@
+RED-TEAM FINDING 1 (CRITICAL), CLOSED, AND FINDING 13 WITH IT
+fhlo-escrow, branch kernel-split, fake ~zod, 17 December 2026
+
+SCOPE OF THIS SESSION
+  Claude Duet relayed Mike's "Fix all 18", then cut the scope mid-session to
+  findings 1-7 (critical and high) in the order 1, 2, 3, 4, 6, 5, 7, with
+  8-18 going to a later worker and the roll point moved to 50% context.
+  THIS FILE RECORDS FINDING 1 ONLY.  Findings 2-7 were not started; the
+  handoff for them is at the end of this file.
+
+THE FINDING, AS THE REVIEW PUT IT
+  "Withdrawal wallet signature bypass.  Role holder can %link + %activate
+  (unsigned) a new wallet during the 24h hold; %withdraw-issue pays the
+  wallet active at signing (app:1458-1468, 1608, 1672; lib:395-421)."
+
+WHY IT WORKED
+  A pending withdrawal carried who, amt and when -- and no destination.
+  The destination was looked up TWICE from the mutable `active` map, with
+  the 24-hour hold in between:
+    ++withdraw-why   looked one up to check the ship's signature against
+    ++issue          looked one up again when the permit was finally signed
+  So a %withdrawal role holder could take a request against the wallet the
+  ship had signed for, link and activate a wallet of its own inside the
+  hold, and have %withdraw-issue sign a permit paying that one.  The ship
+  authorized one address; the vault was told another.  Rule 23's "two keys"
+  held in form and not in substance: the second key signed a destination
+  the kernel then declined to remember.
+
+THE FIX, IN TWO PARTS, BOTH KEPT
+  1  THE DESTINATION IS PINNED.  +$withdrawal gains `to`, resolved once
+     when the request is taken and written into the withdrawal.
+     ++withdraw-why is handed that one address in place of the map and
+     checks the signature against it.  ++withdraw-issue signs the permit to
+     to.u.w.  NO WITHDRAWAL ARM CALLS ++player-wallet ANY MORE, which is the
+     fix stated as a property rather than as a diff.
+  2  AND NO WALLET MOVES UNDER AN OPEN WITHDRAWAL.  ++wallet-hold-why
+     refuses %activate -- and a FIRST %link, which becomes active by itself
+     -- while that ship has a withdrawal open, and names %withdraw-cancel as
+     the way out.  A second link moves no target and is still taken.
+  Of the two the review offered ("the current active wallet's signature, or
+  no change during an open hold") this is the second: no new action field,
+  no new signature to manage, and a refusal a person can act on.
+
+FINDING 13, WHICH IS THE SAME FINDING FROM THE OTHER END
+  The hold exists so that a ship whose wallet key has been taken can stop a
+  withdrawal it did not ask for, and the notice escrow sends names
+  %withdraw-cancel by name -- at an agent whose allow-list refused it.  THE
+  PROTECTION TOLD THE VICTIM TO DO SOMETHING THE KERNEL WOULD NOT ACCEPT.
+  %withdraw-cancel now joins %move-in and %confirm past the allow-list (in
+  ++on-poke and in ++act), and the arm takes src.bowl == the withdrawing
+  ship OR the %withdrawal role.  A cancel can only ever RETURN a balance to
+  the player it came from and can take nothing away, so widening it costs
+  nothing: the worst either party can do is undo its own request.
+
+THE REFUSAL'S WORDS CHANGED, AND THE REASON IS WORTH KEEPING
+  It used to say "signed by X, not by <ship>'s active wallet".  Over the
+  wrong digest ecrecover returns an UNRELATED address, so naming the
+  recovered signer alone prints a stranger and reads like a different bug.
+  It now names the pinned destination first: "this withdrawal pays <to> and
+  nothing else, and no signature from that wallet authorizes it: the one
+  offered recovers to <got>."
+
+STATE
+  %10 -> %11, one field, ++from-10.  A ledger that comes forward pins each
+  open withdrawal to the ship's ACTIVE wallet -- which is what the old
+  ++issue would have paid -- so it pays exactly what it would have paid
+  before, and is pinned from here on.  A ship with no active wallet pins
+  0x0, and ++issue already refuses to sign a permit to the zero address, so
+  a withdrawal the old ledger could not have paid stays unpayable.
+
+THE COST, STATED RATHER THAN HIDDEN
+  A withdrawal the chain cannot be read about freezes that ship's wallet
+  switching for as long as it hangs.  escrow-proof check 19 is where this
+  shows: 'w3' is left pending on purpose (no node answers, and no readable
+  answer returns nothing), and p1's target will not move while it hangs.
+  It is no worse than what already happens to the BALANCE -- the same
+  withdrawal holds 100 FHLO in %withdrawal-pending over the same window --
+  and inside a hold the ship can now call it off itself and switch freely
+  afterwards.  Two proof steps were re-ordered rather than weakened: the
+  vendor's wallet is restored BEFORE the stuck withdrawal is opened, and
+  the frozen target is then asserted as the new truth.
+
+FILES
+  desk/sur/fhlo-escrow.hoon    +$withdrawal, +$state-11
+  desk/lib/fhlo-escrow.hoon    ++withdraw-why (to, not the map),
+                               ++wallet-hold-why (new), ++expire-why
+  desk/app/fhlo-escrow.hoon    ++from-10, ++has-open, the pin in
+                               %withdraw-request, to.u.w in %withdraw-issue,
+                               the %activate / first-%link guard, the cancel
+                               widening in ++act and ++on-poke
+  desk/tests/lib/fhlo-escrow.hoon   4 new arms; 9 existing ones re-pointed
+  desk/ted/hold-proof.hoon     ++pays (new), checks 6, 6b and 7
+  desk/ted/escrow-proof.hoon   check 19 re-ordered and re-asserted
+  desk/ted/backup-restore-proof.hoon  state-11
+  tools/withdraw-eval.py       NEW
+
+PROOF -- EVERY RUN, 17 December 2026
+
+  tools/withdraw-eval.py   NEW.  15 checks, ALL PASS, `urbit eval`, no pier,
+    no fake-ship lock.  NEGATIVE CONTROL, one thing changed: drop the
+    `=(to u.got)` comparison in ++withdraw-why -- the binding between the
+    signature and the pinned destination, which IS the fix -- and four turn
+    FAIL, the bypass check among them:
+      FAIL  the same signature does NOT authorize another wallet
+      FAIL  the refusal names the destination it pays
+      FAIL  another amount is not authorized
+      FAIL  another id is not authorized
+  tools/confirm-eval.py    ALL PASS, unchanged by this work
+
+  tools/audit-run.sh on a FRESH fake ~zod, booted and torn down by the rig
+  (|exit, pier removed, lock free).  Every line it printed:
+
+    PASS  all
+    PASS  B. the desk is built and the four agents are booted
+    PASS  the unit tests
+    PASS  escrow-proof
+    PASS  app-settle-proof
+    PASS  deposit-credit-proof
+    PASS  go-live-proof
+    PASS  hold-proof
+    PASS  permit-proof
+    PASS  the dump has no signer key, and the ledger has one
+    PASS  backup-restore-proof (arm, dump, seal, restore, check)
+    PASS  reconcile-proof
+    PASS  scry-dump (every read path answers)
+    PASS  go-live-proof, GO-LIVE build
+    PASS  D. ship down, pier gone, lock free
+    PASS  A. sur, lib and the four agents compile
+    PASS  B. the desk is built and the four agents are booted
+    PASS  the unit tests
+    PASS  escrow-proof
+    PASS  app-settle-proof
+    PASS  deposit-credit-proof
+    PASS  go-live-proof
+    PASS  hold-proof
+    PASS  permit-proof
+    PASS  backup-restore-proof (arm, dump, seal, restore, check)
+    PASS  reconcile-proof
+    PASS  scry-dump (every read path answers)
+    PASS  go-live-proof, GO-LIVE build
+    PASS  D. ship down, pier gone, lock free
+
+    AUDIT RUN: ALL PASS
+
+  and the unit tests, counted off the ship's own log on the earlier
+  hand-driven run of the same tree: 213 OK, 0 FAILED, 0 CRASHED (209 before
+  this work; the four new arms are the difference).  hold-proof there:
+    PASS  6 no wallet is activated under an open withdrawal
+    PASS  6 the permit pays the wallet the ship signed for
+    PASS  7 the withdrawing ship calls off its own withdrawal
+
+  MEMORY.  The rig's 2,500 MB boot floor could not be met: available sat at
+  2,051 MB and `drop_caches` freed nothing, because MemAvailable already
+  counts reclaimable page cache -- so the 17 December 04:30 recipe's
+  "sync; echo 1 > /proc/sys/vm/drop_caches took it to 2,519 MB" does not
+  reproduce, and the earlier reading was cache that had not yet been
+  counted.  The shortfall was other Claude sessions on the server, which
+  are not this session's to stop.  Booted at BOOT_MIN_MB=1900 with a swap
+  watchdog, per the standing memory-stall rule; swap grew 304-405 MB
+  against the rig's own 500 MB ceiling and available never fell below
+  2,000 MB.  ~sampel-binzod and ~binzod were not touched, and no process
+  was killed.
+
+  ONE DRIVER MISTAKE, RECORDED SO IT IS NOT REPEATED.  airdrop-rig.sh `run`
+  takes SHIP TIMEOUT REGEX LINE... and `dojo` takes SHIP SECS LINE... -- the
+  first run script passed a seconds argument to `run`, so every dojo line
+  went out with a number in front of it and vanished unparsed (the dojo
+  swallows a bad line silently).  Nothing was harmed; about half an hour was.

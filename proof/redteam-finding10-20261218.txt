@@ -1,0 +1,34 @@
+RED-TEAM FINDING 10 (MED): THE AUCTION RELAY WAS THE ONLY PROOF OF PAYMENT -- FIXED
+fhlo-escrow kernel-split, 18 December 2026
+
+FINDING: %lot-paid moved a whole lot (6,162 FHLO) from the Reserve to the winner
+on the word of one agent, fhlo-collect (the relay). Nothing else checked it.
+
+FIX (commit c62a549, state %13):
+- new guarded setting %set-auction-contract (++setting-of: the switch key signs it).
+- %lot-paid with a contract set only ASKS: both nodes eth_call collected(uint256)
+  (selector 0x77e840ed) on that contract; ++collected credits the lot only when
+  both answer exactly 1. 0, unreadable or split answers credit nothing; the lot
+  stays pending (%lot-paid may ask again, %lot-default still closes it).
+- a sandbox with no contract set pays as before; a live ledger with none refuses.
+- read at the LATEST block, not finalized: fhlo-collect pokes once the tx has its
+  confirmations, minutes before finality, and the ledger does not retry by itself.
+- from-12 migration: contract 0x0, nothing being asked.
+FOLLOW-UP (not changed): fhlo-collect marks its job paid on the poke ack, and the
+ack now means "asked". If the nodes say no, the lot stays pending in escrow and
+someone has to re-send %lot-paid or %lot-default.
+
+PROOF
+- tools/withdraw-eval.py: 9 new checks ALL PASS (lot-paid-why: sandbox/live,
+  contract set/unset, missing node, ask in flight, stale ask, the call bytes,
+  only exactly 1 counts). The arm is new, so they fail before the fix by construction.
+- desk/ted/lot-collect-proof.hoon on a fake ~zod with two stub nodes
+  (tools/collect-node.py: :8733 says 1, :8734 says 0; they exit by themselves):
+    PASS A. sandbox, no contract: the lot is paid at once
+    PASS B. both nodes say collected: credited once, only after they answer
+    PASS C. the nodes disagree: nothing credited
+    PASS D. both say not collected: nothing credited; %lot-default closes it
+  It's now a step in tools/audit-run.sh.
+- hoon-check sur/lib/four agents: PASS all.
+FULL AUDIT: tools/audit-run.sh, fresh fake ~zod -> AUDIT RUN: ALL PASS
+  log /path/to/handoffs/audit-run-20261218-0344.log

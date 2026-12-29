@@ -1,0 +1,32 @@
+RULE 45 ON THE SHIP (ted/confirm-proof), AND THE FULL AUDIT (19 December 2026)
+kernel-split dde31da, run from a detached worktree.  Fake ~zod only.  Nothing installed on any real ship.
+
+ted/confirm-proof: the four wiring checks proof/ship-runs-20261217.txt section 7 said one ship can make,
+now a step of tools/audit-run.sh.  Our ship is the payer of a %shop panel; ~sampel-palnet and
+~sampel-marsev are vendors with throwaway signing keys (the same ones escrow-proof uses).
+  k1  the app asks: panel 'shop/n1' at /x/confirm/~zod; no balance moves; the vault count is unchanged
+  k2  a panel naming ~sampel-palnet as payer, confirmed by ~zod: refused; the panel stays; nothing moves
+  k3  the payer's own %confirm: one new vault receipt, the panel gone, 25 FHLO moved app-to-app exactly;
+      the same nonce again, as a %confirm and as a fresh %confirm-ask (same id or another), refused
+  k4  a panel already expired (now-1) and one expiring past 30 minutes (now+1,900 s) refused;
+      now+1,700 s taken
+  then %reset and %deny our, so the next proof starts clean.
+Standalone run (log /path/to/handoffs/redteam-20261219/confirm-proof-2.log): ALL PASS, 5 lines.
+First run (inside audit run 1) failed at its own setup: %link needs role %top-up, which the setup did
+not give.  Reading the thread then also showed vault counts written as absolute (a move-in files its
+own receipt).  Both fixed in dde31da.
+
+tools/audit-run.sh, run 2, 02:18-02:48 UTC (log /path/to/handoffs/redteam-20261219/audit-run-2.log):
+AUDIT RUN: ALL PASS, 21 of 21
+  A  compile; withdraw-eval; top-up-eval; and, new to the audit, confirm-eval, grant-eval, auction-eval
+  B  desk built, four agents booted; unit tests; escrow-, app-settle-, deposit-credit-, go-live-,
+     hold-, confirm-(new), permit-, backup-restore-, reconcile-, lot-collect-proof; scry-dump;
+     go-live-proof on the GO-LIVE build
+  D  ship down, pier gone, lock free
+Stub chain nodes on :8731/:8732 started 01:42 UTC under timeout 7200.
+Audit run 1 (996ef12, audit-run-1.log): 20 of 21, the one FAIL being confirm-proof's setup, as above.
+
+The separate rigs of this session (each ALL PASS, each with its own record):
+  tools/grant-two-ship.sh   proof/redteam-finding17-two-ship-20261219.txt
+  tools/bar-rig.sh          proof/bar-write-half-20261219.txt
+  tools/old-state-rig.sh    proof/old-state-9-upgrade-20261219.txt

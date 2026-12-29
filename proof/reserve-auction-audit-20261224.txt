@@ -1,0 +1,31 @@
+Audit of the escrow for the reserve and auction plan, 24 December 2026, fake ship, tools/audit-run.sh
+
+Run 1, commit 07d15f6: two proofs failed, on the proofs' own expectations:
+  escrow-proof check 26: two setup lines I had added used up a sequence number. Lines removed.
+  hold-proof check 7: a ship may now start its OWN withdrawal without a role. The check now says so.
+
+Run 2, commit 833b59e. After it only contract comments and the pause page's address changed; no Hoon.
+---------- SUMMARY ----------
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

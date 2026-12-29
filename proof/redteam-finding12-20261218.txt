@@ -1,0 +1,59 @@
+RED-TEAM FINDING 12 -- the re-deposit gets its own contract and its own signing name (18 December 2026)
+Commits 878ec25 (package.json, pushed earlier) and 48353c3 (the rest, state %15) on kernel-split,
+with the proof-thread fixes 2692f53 and 7a7fea8.  Fake ship only.  Nothing deployed, nothing installed.
+
+The re-deposit was checked at the withdrawal vault's address: deposit permits were signed under the
+vault's own EIP-712 name ("Fhloston Withdrawal") and confirms() was asked of `permit-contract`, so a
+deposit permit and a withdrawal permit lived in one signing domain at one address.
+Now:
+  - state %15 adds `deposit-contract`, set only by the guarded admin poke %set-deposit-contract;
+    ++from-14 sets it to 0x0 (no re-deposit until one is set).
+  - deposit permits are signed under "Fhloston Deposit" (lib ++deposit-name, ++domain-separator-in,
+    ++digest-in) for `deposit-contract`, and confirms() is asked of `deposit-contract`.
+  - contracts/FhloDeposit.sol takes EIP712("Fhloston Deposit","1") to match.
+  - lib ++contracts-why refuses any two of the vault, the re-deposit contract and the top-up contract
+    at one address.
+  - scry /x/contracts shows all three.
+878ec25: a root package.json pins the npm modules tools/deposit-test.mjs needs (they were named only
+in a comment before).
+
+1. No-ship checks, as recorded at 48353c3:
+   tools/deposit-test.mjs (both contracts, plus cross-permits: a Deposit permit is refused by
+   FhloTopUp and a TopUp permit by FhloDeposit, WrongSigner each way): 62 PASS, 0 FAIL; negative
+   controls FAIL.  (The vault itself is not in deposit-test; the vault/deposit separation on the
+   ship is the distinct name and ++contracts-why.)
+   Unit test vectors re-pinned to ethers: deposit digest 0xd18b...d153.
+   tools/top-up-eval.py (audit stage A) carries the domain checks: "finding 12: the re-deposit domain
+   is its own name, as ethers computes it", and the clash checks "top-up = vault: refused",
+   "top-up = re-deposit: refused".
+2. On the ship (fake ~zod): escrow-proof c23 sets a deposit contract and checks the clashes
+   ('the re-deposit contract cannot be the withdrawal vault' is refused); deposit-credit-proof runs
+   the re-deposit at `deposit-contract` against both stub nodes.
+3. tools/audit-run.sh on a fresh fake ~zod at 7a7fea8: AUDIT RUN: ALL PASS, 17 of 17 lines (21:28-21:55 UTC;
+   log /path/to/handoffs/redteam-20261218/audit-run-f12-f18-3.log). Fake ship down, pier gone, lock free.
+
+Two earlier audit runs (48353c3, 2692f53) passed every step but deposit-credit-proof, both times from
+a bug in the new finding-18 test half (r4), not the ledger; see redteam-finding18-20261218.txt.
+
+Stub JSON-RPC nodes: 127.0.0.1:8731 answers twelve, :8732 the genesis figure (each word 64 hex digits).
+Not done: no deployment of FhloDeposit.sol; the spec text (fhlo-kernel-spec) is not yet updated.
+
+== tools/audit-run.sh SUMMARY ==
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

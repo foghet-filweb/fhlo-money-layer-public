@@ -1,0 +1,59 @@
+Kernel to spec: the game leaves the ledger, rules 18 and 28 get teeth
+=====================================================================
+12 December 2026, ~22:0x UTC.  One FAKE ship, ~zod, pier /tmp/money-fakes/zod,
+|exited and the pier removed afterwards.  Desk %fhlo = all 42 Hoon files of
+fhlo-escrow/desk at this commit, committed and installed on the host.  No real
+ship, no livehost, no binzod, no Sepolia, no key of any kind.
+
+WHAT CHANGED
+  1. The game's accounts leave the kernel.  sur/fhlo-escrow drops account-0,
+     leg-0, entry-0, role-0 and state-0 ([%table room who] and %game-host);
+     app/fhlo-escrow drops ++from-0 and its %legacy-table conversion.
+     ++on-load now reads the version off the noun and refuses a %0 ledger in
+     words.  No file under desk/ names a game, a table, a buy-in or any
+     Fhloston app.
+  2. The pure rules move to lib/fhlo-escrow, where they can be unit-tested
+     without a ship: is-moon, is-comet, party-why (rule 15), bidder-why
+     (rule 18, new) and legs-why (rule 28, new).
+  3. ++commit calls legs-why on the legs of EVERY entry, before any of them
+     applies: nothing mints but a confirmed top-off (and %test-skew in a
+     sandbox), nothing reaches %withdrawn but a confirmed withdrawal, and
+     nothing comes back out of %withdrawn.
+  4. %lot-pending checks bidder-why, so the ledger refuses a moon's or a
+     comet's lot on its own side, whatever the auction let through.
+
+WHAT RAN, AND WHAT IT SAID
+  install          gall: booted %fhlo-escrow, %fhlo-auction, %fhlo-collect,
+                   %fhlo-airdrop -- the edited app, lib and sur all compile.
+  -test /=fhlo=/tests          ok=%.y.  43 test arms OK, 0 FAILED: the 15 new
+                   tests/lib/fhlo-escrow arms (36 assertions) and the 28
+                   tests/lib/fhlo-airdrop arms, rerun.
+  -fhlo!escrow-proof           ALL PASS, 17 of 17 checks, I1/I2/I3 verified by
+                   scry after every one.  Check 17 is new: a moon's lot and a
+                   comet's are refused by the LEDGER, a star's is taken and
+                   paid out of reserve, reserve ends at genesis minus 4 lots.
+                   The refusal the ledger printed:
+                     '%fhlo-escrow: refused: ~dozryp-... is a comet: only L1
+                      planets, stars and galaxies may bid'
+  -fhlo!escrow-lib-test        ALL PASS, 7 of 7.
+  -fhlo!auction-lib-test       ALL PASS, 20 of 20 (no regression; only a
+                   comment changed in the auction line).
+
+NOT PROVEN, AND WHY
+  - The rule-28 guard inside ++commit cannot be reached by a poke: no action
+    the ledger accepts can write a minting leg or a %withdrawn leg under the
+    wrong kind.  That is the point of it.  The gate it calls is proven by 13
+    unit cases; the call site is one line above the invariant check.
+  - ++on-load's %0 refusal is not exercised: the code that produced a %0
+    state is gone, so no %0 noun can be built on this branch.  A fresh
+    install and a %2 load are proven (the agents booted and the proof ran).
+  - permit-proof was NOT rerun: it takes a secret key on the dojo line, the
+    permit code is untouched by this change, and this brief forbids keys.
+    escrow-proof 11 and 15 exercise withdraw-request and withdraw-confirm
+    with no signer set, which is every pier today.
+
+HOUSE RULES KEPT
+  One fake ship under the server-wide flock /tmp/fhloston-fakeship.lock.
+  Boot floor 2,500 MB (2,765 MB available); swap grew 328 MB of the 500 MB
+  the guard allows, and the guard never tripped.  Stopped with |exit, pier
+  removed, lock free.  Branch kernel-split only; main untouched.

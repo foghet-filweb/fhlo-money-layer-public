@@ -1,0 +1,77 @@
+FHLO reserve and auction on Sepolia -- LIVE
+2026-12-26T01:11:07.675Z
+
+DEPLOY
+  TestUSDC.sol 0xa8003837f9aB575Ef56b3046Cdfa5650105A087c  0xb06bb8246c88af2453bbdf1a9c531b75dadd9daf1646e0be8581ff24431de520  gas 3404769
+  TestAzimuth.sol 0x4FD34af575fb7Bfac6575445f4C90Fc3CF0f2Ae9  0x55e63183db468d0606ea4352a241d08f06c87dcfcde148e20ff559f803d334cb  gas 918909
+  FhloWithdrawal.sol 0x4E40B0E5cF10E06D578ED1B26DA5F06CdD8d7CA9  0x3daedff2f8bd608d1961b804de52224e71a755d209d3c13ab63d74af4c3ce12c  gas 4724257
+  FhloReserve.sol 0x1AD26822cb68021B4322AD963364fb84a9B0F557  0xb2c36c33ac1b6e59303a56d0d593f7a242f6abb165bc8c6440e5ad88d5da9709  gas 3238351
+  FhloAuction.sol 0xE4Ef6Bf95C0c6aF354202980652aB1915Ecaa192  0x433c54c3a87b402e3a44f523b70ac758b869ea5cc2ec97de2a525d59d890d215  gas 12278446
+  FhloToken.sol 0x001087A4B7ef6a29D279ce6b7addbd767D74562a  0x387ce59bd11ae0ed6fdd8e6734d66dd08366686467c8711e54e97ea919095814  gas 3564869
+  FhloDeposit.sol 0xF5b22C4ae52c78159b957c248dfC949EF29fEC6B  0x43032dfd427c5016cbe18c84a4aa276bcd26de054bc329039be3d34296a7b1a8  gas 5125909
+  FhloTopUp.sol 0x3C59Ec6265D2c9eAec401211b1157c8F42745b3b  0x49c7ab0da5d022ba8525d518e3a57a250c7d4d285b1c92228f7e638bdc9777b7  gas 5125893
+
+SOURCE
+  PASS  TestUSDC is on Sourcify: match  https://repo.sourcify.dev/11155111/0xa8003837f9aB575Ef56b3046Cdfa5650105A087c
+  PASS  TestAzimuth is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0x4FD34af575fb7Bfac6575445f4C90Fc3CF0f2Ae9
+  PASS  FhloWithdrawal is on Sourcify: match  https://repo.sourcify.dev/11155111/0x4E40B0E5cF10E06D578ED1B26DA5F06CdD8d7CA9
+  PASS  FhloReserve is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0x1AD26822cb68021B4322AD963364fb84a9B0F557
+  PASS  FhloAuction is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0xE4Ef6Bf95C0c6aF354202980652aB1915Ecaa192
+  PASS  FhloToken is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0x001087A4B7ef6a29D279ce6b7addbd767D74562a
+  PASS  FhloDeposit is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0xF5b22C4ae52c78159b957c248dfC949EF29fEC6B
+  PASS  FhloTopUp is on Sourcify: exact_match  https://repo.sourcify.dev/11155111/0x3C59Ec6265D2c9eAec401211b1157c8F42745b3b
+
+THE LEDGER, AND A PERMIT IT SIGNS BY ITSELF
+  PASS  the ledger reads w1 from both nodes: exactly 26465588477952000000000000000000
+  PASS  the ledger reads w2 from both nodes: exactly 1953170298000000000000000000
+  PASS  the ledger takes a request with both keys
+  PASS  inside the hold there is no permit  (NONE)
+  PASS  when the hold ends the ledger signs it with no poke
+  withdraw: 0x8388dfac031d009bfd820e33d1f8e12693c0a58dc8f09a554245c58a47de851f  gas 263075  block 12405969
+  PASS  both nodes’ finalized answer books exactly the amount out  (40000000000123456789)
+
+A RE-DEPOSIT AND A TOP-UP GO INTO W1
+  approve deposit: 0x4be96fb37bc5544af41a0ee4cf6e007c2b3588af0090d04f123476b5cae4a717  gas 128299  block 12406053
+  deposit: 0xc74883e94ada25335920d669c58ada36ee426fe2478476377d684ac15a9c91b9  gas 166620  block 12406055
+  approve topup: 0x6bb1d73b98516010fa95af9f730a01d62bd826c17e46f24d5fa3fd6291bc0c03  gas 128299  block 12406057
+  topup: 0xf3272ec7d35d08ad2c30fb704722043fb0b7ff5a1b9caf769caa086e245571e7  gas 166621  block 12406060
+  PASS  and the ledger credits exactly what arrived, one for one  (10000000000000000004)
+
+THE TIGHT GUARD: A PAID PERMIT EXPLAINS ITS OWN AMOUNT AND NOTHING MORE
+  PASS  a node says what W1 holds: less the permit, plus what came in  (26465588477921999999999876543215)
+  PASS  a node says what W1 holds: less the permit, plus what came in  (26465588477921999999999876543215)
+  PASS  the ledger decides nothing on the figure alone
+  PASS  and the ledger is not frozen
+  PASS  it asks both nodes about the one permit on its books  (2)
+  PASS  a node says the vault has paid it  (1)
+  PASS  a node says the vault has paid it  (1)
+  PASS  the figure both nodes gave is taken, with 40000000000123456789 paid on the ledger's own permit
+  PASS  and the ledger is not frozen
+  PASS  the permit as the whole gap is taken, with 40000000000123456789 paid on the ledger's own permit
+  PASS  and the ledger is not frozen
+  PASS  and one base unit less than that FREEZES the ledger
+
+DAY 0: SEALED BIDS
+  deployer: point: 0xcf20f8db63fc3c2f3ed7e87db4de84d6a01fd033f47feded729ade8e81b26a2e  gas 126418  block 12406091
+  deployer: test USDC: 0xbc873ebb9ad83be72af1345a7294d41b897306551c099cc1999a459c9f355624  gas 238432  block 12406094
+  deployer: approve: 0xe821a1f0c1d37cbf7c6d98e62246daa128cee2d8269e9fec5eac6fe488c67a20  gas 128263  block 12406096
+  bidder 1: point: 0xfc664a9f576fb60130cd72f5460c3eda2741a8cc53dc02bf1462d46892b2050a  gas 126418  block 12406098
+  bidder 1: test USDC: 0xe78293966ea320c824d0ecd1a8c648e6fd1d4aa0a2a99e20a34265aaa5f0945c  gas 140512  block 12406100
+  bidder 1: approve: 0x1fabfe166be2e88c25a9600d5633cf44bf409d1cb38e1f73dcda620c4be45fbf  gas 128263  block 12406102
+  bidder 2: point: 0x2ee4f5b26f43007f78413d0e1c353ecb1ca0c7a68c0d4c1dd49f51eb24f3f9eb  gas 126394  block 12406104
+  bidder 2: test USDC: 0x982efb3718bb6f90eac026918807ae53b0e50dba085097d03f8854db17a30350  gas 140512  block 12406106
+  bidder 2: approve: 0x533c2dbb4d4239aea23dc76c12031507770092edb4d27a9a969e8fddeb93f0dc  gas 128263  block 12406108
+  bid 1: 0x3936b10ab8aea75010095e22ff0726517bc39d2280db0a205b1c3e96c2d5feb3  gas 734848  block 12406110
+  bid 2: 0x226257b0f123688942bffce61ccb2d2e217012c5a33d65f30e773ac0827a8de6  gas 411049  block 12406112
+  bid 3: 0xf3099688706513c55ab06c7c78824b6666706d07dfe9ce9d6a545d7bb4e384de  gas 411037  block 12406114
+  bid 4: 0x845232342e0ea08b2c0662a8ec1da8b2180f6af4405dc5b5997a87871f8ff389  gas 636916  block 12406116
+
+DAY 1: REVEALS
+  reveal 1: 0x61d0f7032989b6f255da7d06552a16559be4e90ef790ebb54309d42571744e2d  gas 263421  block 12413291
+  reveal 2: 0xa7f723972563b604307178eba9dbc1204d04e6ca7179abc8bcf92ee89e8eb93e  gas 155310  block 12413293
+  reveal 3: 0x511f0564dff5214e6496e622ac4d5c49f49e47c4230294a158cd900c2894d731  gas 47239  block 12413295
+  PASS  and no sale until the day is over  (NotSettling)
+
+NEXT: day 2, the sale, from 2026-12-26T23:34:06.000Z.  Run this again then.
+
+ALL PASS: 28 passed, 0 failed

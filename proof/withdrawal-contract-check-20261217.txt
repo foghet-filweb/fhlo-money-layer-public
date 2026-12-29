@@ -1,0 +1,95 @@
+WITHDRAWAL CONTRACT, READ-ONLY CHECK BEFORE SEPOLIA -- 17 December 2026
+=======================================================================
+
+Brief from Claude Duet, item 4.  Nothing in contracts/ was edited.  This is
+what contracts/FhloWithdrawal.sol (108 lines, paper only, never deployed) does
+today, the gaps against Mike's two questions, and the changes proposed.
+
+WHAT IT DOES NOW
+----------------
+- One token (immutable), one signer (immutable), one `used[id]` replay set.
+- `withdraw(to, amount, id, deadline, v, r, s)`: four gates (deadline, unused
+  id, non-zero amount, non-zero to), then ECDSA.recover over the EIP-712
+  digest of Withdraw(to, amount, id, deadline) must equal `signer`.  Marks the
+  id used, pays, emits Withdrawn(id, to, amount).
+- No owner, no admin key, no pause, no rescue arm, no setter of any kind.  Its
+  own header says so on purpose: "A wrong signer or a lost key is fixed by
+  deploying another vault, not by an admin call."
+- The token is a separate contract; the vault only HOLDS a balance of it.
+
+(13) A SECOND, HASH-BASED (POST-QUANTUM) SIGNER BESIDE THE CURRENT ONE
+--------------------------------------------------------------------
+Answer today: NO.  Point by point:
+
+  without redeploying the token .......... YES already: the token is separate
+                                           and nothing here touches it.
+  without stranding balances ............. ONLY IF THE OLD KEY STILL WORKS: the
+                                           one road out of this vault is a
+                                           permit signed by `signer`, so moving
+                                           to a new vault means the old key
+                                           signing a permit that pays the whole
+                                           balance to it.  Key lost or
+                                           distrusted = balance stranded.
+  only the signer slot changing .......... NO: there is no slot to change; the
+                                           signer is immutable.
+  only by a separate key ................. NO: there is no key of any kind.
+  behind a time delay .................... NO.
+  a receipt for every change ............. NO (nothing can change, so nothing
+                                           is emitted).
+  a second signer at all ................. NO: one ECDSA signer, checked alone.
+
+Proposed changes (for Mike; NOT made):
+  a. Since the vault has never been deployed, the cheapest fix is now: change
+     it before Sepolia, so no redeploy of a live vault is ever needed.
+  b. Two signer slots: `ecdsaSigner` (today's) and `pqVerifier`, an address
+     of a small verifier contract for a hash-based scheme (interface
+     `verify(bytes32 digest, bytes sig) returns (bool)`), zero at deploy.
+     While `pqVerifier` is set, a permit needs BOTH signatures over the same
+     EIP-712 digest (AND, never OR, so adding a signer can only make a permit
+     harder to forge).  A new `withdraw` overload carries `bytes pqSig`.
+  c. A `guardian` address fixed at deploy, distinct from both signers, is the
+     ONLY caller of the setters, and the setters touch ONLY the two signer
+     slots.  Token immutable; no arm moves tokens except `withdraw`.
+  d. Time delay: `proposeSigner(slot, new)` records `eta = now + DELAY`
+     (e.g. 72 h, longer than the 24 h withdrawal hold); `executeSigner(slot)`
+     only after eta; `cancelSigner(slot)` any time before.  The signer being
+     replaced cannot propose or cancel anything.
+  e. Receipts: events SignerProposed(slot, old, new, eta), SignerExecuted,
+     SignerCancelled -- one per change, readable by the reconcile thread.
+  f. The ledger side would need: a second key held next to signer-key, a
+     sign arm for the chosen scheme, and the permit view showing both.
+
+Open questions this raises (parked, Mike's): which hash-based scheme
+(stateless SPHINCS+/SLH-DSA has a large signature and an on-chain verify
+cost that must be measured before choosing; stateful LMS/XMSS is cheaper
+but the ledger must never reuse a one-time key, which a pier restore from
+backup could make it do); and who holds the guardian key.
+
+(14) A PAUSE THAT STOPS NEW PERMITS UNDER AN OLD SIGNER, BUT PAYS ISSUED ONES
+--------------------------------------------------------------------------
+Answer today: NO -- there is no pause at all on chain.  (The ledger's own
+`paused` flag, red-team #4, stops the LEDGER signing; it cannot stop a
+stolen key signing elsewhere.)
+
+The gap is deeper than a missing flag: on chain, an "already issued" permit
+and a "new" one signed by the same key look identical.  Any field inside the
+permit (an issued-at time, a sequence number) is chosen by whoever holds the
+key, so a thief backdates it.  So:
+
+  - Planned rotation (key NOT suspected): a cutoff is enough.  Add
+    `issuedAt` to the Withdraw struct; `retireSigner(slot)` (guardian, can be
+    immediate) records `cutoff = now`; a permit under the retired signer pays
+    only if `issuedAt <= cutoff`.  Permits from the new signer pay normally.
+  - Compromise (the case the question is really about): only the LEDGER
+    knows which permits it issued.  Proposed: `retireSigner(slot, root)`
+    records the Merkle root of the ids of the retired signer's outstanding,
+    unpaid permits (the ledger's `permits` map minus those confirmed), and
+    such a permit pays only with a Merkle proof of its id against that root.
+    Everything the thief signs afterwards has an id not in the root and is
+    refused; everything the ledger issued still pays, until its own deadline.
+    Retiring must be IMMEDIATE (no delay) and may only ever make the vault
+    stricter; installing a new signer still waits out the delay in (13d).
+  - Optional belt: `pauseAll()` by the guardian, immediate, refuses every
+    permit; `unpause` behind the delay.
+
+Nothing above is built.  The contract is unchanged; each item is a proposal.

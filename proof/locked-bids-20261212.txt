@@ -1,0 +1,81 @@
+Locked bids: the money comes before the sealed bid
+==================================================
+12 December 2026, ~22:4x UTC.  One FAKE ship, ~zod, pier /tmp/money-fakes/zod,
+|exited and the pier removed afterwards.  No real ship, no Sepolia, no key, no
+compiler run.  Mike's rule, 12 December 2026: every bidder locks USDC covering
+the bid before the sealed bid is accepted; the winner's lock pays at close;
+losers' locks are released IN FULL; a sealed bid is binding and a winner cannot
+back out; a winning ship that does not pay loses its bidding rights
+PERMANENTLY and its lot goes back to the Reserve.
+
+HOW THE LOCK ENTERS THE KERNEL
+  The lock contract is Ethereum work, parked with the rest of Sepolia.  So the
+  kernel takes a CONFIRMED LOCK as an input it checks and never as something it
+  can cause: admin [%lock n who tx wallet amount], from the watcher that reads
+  the contract.  It is refused unless the auction is open, the amount is not
+  zero, that transaction backs no other lock, the bidder has no lock for this
+  auction already, the wallet is the bidder's own linked wallet, and the bidder
+  is eligible (a permanent bar included).  Stablecoins never enter escrow
+  (rule 20): no FHLO account ever holds one of these amounts.
+
+WHAT RAN, AND WHAT IT SAID
+  install        gall: booted %fhlo-escrow, %fhlo-auction, %fhlo-collect,
+                 %fhlo-airdrop.  state-3 (locks, lock-txs) compiles.
+  -test /=fhlo=/tests        ok=%.y.  63 arms OK, 0 FAILED: 19 new
+                 tests/lib/fhlo-auction arms for the locked bid, 15
+                 tests/lib/fhlo-escrow, 29 tests/lib/fhlo-airdrop.
+  -fhlo!auction-lib-test     ALL PASS, 20 of 20 (no regression in the lib).
+  -fhlo!escrow-proof         ALL PASS, 17 of 17 (the ledger side untouched).
+
+  On the ship, by dojo poke and scry:
+    [%open 20 now+~h1]                      accepted; /text/phase/20 = %open
+    [%lock 99 ~sampel-palnet 0x1 ...]       refused: there is no auction 99
+    [%lock 20 ~sampel-palnet 0x1 ...]       refused: ~sampel-palnet is not a
+                                            verified L1 ship (++eligible gates
+                                            the lock, before anything is kept)
+    /x/locks                                0, i.e. ~ -- a refused lock
+                                            records nothing
+    [%close 20]                             "auction 20: no sale; every lock
+                                            released"; phase %no-sale
+    [%clear-bar ~sampel-palnet]             nest-fail, -have.[%clear-bar @p]:
+                                            the poke that lifted a bar is GONE
+
+WHAT THE 19 UNIT ARMS PROVE (each case Mike named)
+  a bid with no lock, refused.  A lock one base unit short, refused.  A lock
+  that exactly covers, and one that over-covers, taken.  A lock from another
+  wallet, refused.  A bid resting on a lock that is settling, settled, released
+  or forfeit, refused -- so a cleared auction's lock cannot be reused.  A lock
+  of nothing, refused.  One transaction backing two locks, refused.  A second
+  lock for the same auction, refused.  No linked wallet, refused.  A wallet
+  that is not the bidder's, refused.  An ineligible (permanently barred) ship,
+  refused in ++eligible's own words.  At close: the winner goes to %settling at
+  the clearing price, pays that and gets the difference back; every loser goes
+  to %released with nothing owed and the whole amount back.  After close:
+  %paid -> %settled, %default -> %defaulted (NOT released, and the ship is
+  barred for ever), %void -> released in full because that failure is ours,
+  %held -> unchanged.  And the Vickrey price is never above the winner's own
+  bid, so a lock that covers the bid always covers what the winner must pay.
+
+NOT PROVEN, AND WHY
+  - No accepted lock and no accepted bid on the ship: both need a wallet LINK,
+    which needs an Ethereum personal_sign signature, and this brief allows no
+    keys.  On a fake ship ++mint-class answers %never for every ship anyway,
+    so ++eligible refuses before the lock rules are reached.  That is why the
+    lock rules are pure gates in lib/fhlo-auction with 19 unit arms on them.
+  - The state-2 -> state-3 migration is compile-checked, not run: it adds two
+    empty fields (locks, lock-txs) in the same shape as the %1 -> %2 migration
+    that was proven on a ship this morning.  Downgrading a running agent is
+    not possible, so proving it needs a ship booted on the old code first.
+  - Settlement itself is the contract's, not the kernel's: the kernel records
+    %settling with the price to pay, and %fhlo-collect's answer (%paid,
+    %default, %held, %void) is what moves the lock on.
+
+STILL MIKE'S CALL (not changed here)
+  lib/fhlo-auction ++clear breaks a tie on the LOWER point number.  Mike's
+  recorded tie rule is the opposite -- "award it to the Little Guy: the higher
+  Azimuth point number".  It is one line, and this brief did not ask for it.
+
+HOUSE RULES KEPT
+  One fake ship under the server-wide flock; boot floor 2,500 MB (2,910
+  available); swap grew 300 MB of the 500 the guard allows and never tripped;
+  |exit only; branch kernel-split, main untouched.

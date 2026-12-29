@@ -1,0 +1,124 @@
+THE THREE WITHDRAWAL PROTECTIONS -- proved on a fake ~zod
+14 December 2026.  Branch kernel-split.  Fake ships only; no live ship
+was touched, and no key left the server.
+
+WHAT WAS ASKED (Mike, 14 December 2026)
+  1  A 24-HOUR HOLD on every withdrawal, before a permit can pay out.
+     The 6-hour stale-reconcile brake stays as it is.
+  2  TWO KEYS: the ship's request AND a signature from the player's
+     linked wallet over the amount, the destination and the expiry.
+     Single use.
+  3  A CANCEL NOTICE when a withdrawal starts, good for the whole hold.
+     A cancelled withdrawal returns the balance and leaves a journal
+     entry and a receipt.
+
+1. THE HOLD IS KEPT BY NOT SIGNING
+  This is the design decision worth reading twice.  A permit is an
+  EIP-712 signature the withdrawer submits to the vault himself; once it
+  exists, no poke to this agent can call it back.  A hold enforced by
+  refusing %withdraw-confirm would therefore hold nothing: the permit
+  would already be in the withdrawer's hands.
+  So %withdraw-request now signs NOTHING while a hold is set.  The
+  balance is reserved as %withdrawal-pending exactly as before, and the
+  permit is signed later, by the new %withdraw-issue, which refuses until
+  the hold has run out.  Until then there is nothing to submit.
+  THE OTHER BRAKE IS UNTOUCHED.  ++stale-why (6 hours since the chain
+  last agreed) is a different brake and is asked TWICE now: at the
+  request, as before, and again at %withdraw-issue -- because that is the
+  moment the permit is actually signed, and a stale reconcile must stop
+  that moment, not only the earlier one.
+  %withdraw-confirm refuses inside the hold as well, so no road out of
+  custody is open during it.
+
+2. TWO KEYS
+  ++withdraw-why asks the wallet the ship linked to sign
+    fhlo-withdraw/1|<id>|<ship>|<amount>|to:<address>|expires:<unix>
+  checked by the same ++sig-signer as a purchase, a link and a switch
+  flip.  THE DESTINATION IS IN THE SIGNED TEXT on purpose: the permit
+  pays the ACTIVE wallet, so a ship that signs for one address and
+  relinks to another has signed for an address the permit will not pay,
+  and the signature stops matching.
+  THE WALLET IS CHECKED BEFORE THE SIGNATURE, so a ship with nothing
+  linked hears "link a wallet" (the §19 words, the same sentence
+  /x/admit/app/[ship] reads out) rather than "you did not sign".
+  SINGLE USE WITH NO SECOND RECORD: the id is inside the signed text and
+  an id is refused the second time (used-key), so one signature can only
+  ever start the one withdrawal it names, and that one starts once.
+  It is a switch (%set-withdraw-sig), so once a switch key is set only
+  that key can turn it off.
+
+3. THE NOTICE, AND WHAT A CANCEL COSTS
+  ++notice-of builds the notice from the withdrawal and the hold and from
+  nothing else: the amount in whole FHLO, the moment the hold runs out,
+  and the exact action that calls it off.  It goes out as a %fact on
+  /notice/[ship] (++on-watch lets that ship, and the host, subscribe and
+  nobody else) by the same diff-the-state idiom the chain checks use, so
+  it can no more go out twice than a check can.  The same notice is
+  readable at /x/notice/[ship] for a ship that was not listening.
+  A ledger with NO hold says so plainly -- "this ledger holds nothing
+  back, so it cannot be called off" -- rather than promising a window
+  that is already shut.
+  A cancel inside the hold moves the balance back through ++commit, so it
+  gets a journal entry and a signed receipt like any other movement; and
+  %withdraw-cancel and %withdraw-issue were both added to
+  ++always-receipt, because signing a permit moves no balance and yet is
+  the moment money becomes spendable.
+  THE BOUNDARY BELONGS TO THE PERMIT.  ++cancel-why refuses from the
+  instant the hold runs out (gte), while ++hold-why allows from that
+  same instant: the cancel closes exactly as the permit opens.  A ledger
+  that allowed both for one second would allow a permit to be signed and
+  the same withdrawal called off in the same breath, and custody would be
+  short by the difference.  A unit arm samples a whole day and asserts
+  that at every moment EXACTLY ONE of the two says yes.
+
+WHO MAY CANCEL
+  Whoever holds the %withdrawal role: the host, or the agent that asked
+  for the withdrawal on the ship's behalf, which is the one a ship can
+  actually reach.  A ship with nothing of ours installed pokes no agent
+  of ours at all (the allow-list sees to that), so a cancel only the ship
+  itself could send would be a cancel it could never send.  This is safe
+  to leave at the role: a cancel RETURNS a balance to the player and can
+  take nothing away, so the worst a role holder can do with it is undo
+  its own work.
+
+STATE %8, AND WHAT A RUNNING LEDGER SEES
+  +$ state-8 adds `hold=@dr` and `withdraw-sig=?`.  ++from-7 carries a
+  running ledger over with NEITHER on, so nothing it was doing changes
+  under it -- a migration that silently held every withdrawal for a day
+  would be a surprise, and a surprise is the one thing a ledger may not
+  do.  The GO-LIVE build is born with both (++go-live-caps: hold ~d1).
+
+RUNS (fake ~zod, pier /tmp/money-fakes/zod, lock held throughout)
+  -test /=fhlo=/tests ~          ok=%.y   202 arms (151 escrow, 22
+                                 auction, 29 airdrop)
+  -fhlo!hold-proof               ALL PASS  5 checks
+     1 a held request signs no permit, and pays nothing out
+     2 the notice names the amount, the moment and the action
+     3 two keys: the ship's request alone moves nothing
+     4 a cancel inside the hold gives the balance back, on the record
+     5 after the hold: no cancel, and the permit is signed
+       (check 5 WAITS OUT A REAL HOLD: the hold is set to ~s20 and the
+        thread sleeps ~s25, so "after the hold" is proved by the clock
+        and not by a number the thread chose)
+  -fhlo!escrow-proof             ALL PASS  29 checks
+  -fhlo!permit-proof             ALL PASS  5 checks
+  -fhlo!deposit-credit-proof     ALL PASS
+  -fhlo!reconcile-proof          ALL PASS  5 checks
+  -fhlo!backup-restore-proof     ALL PASS  4 assertions; dump 2,134 bytes,
+                                 restored byte for byte, %8 included
+  -fhlo!go-live-proof  test      ALL PASS  hold ~s0, second key %.n
+  -fhlo!go-live-proof  GO-LIVE   ALL PASS  hold ~d1, second key %.y
+  guard                          2,796 MB available (floor 1,000),
+                                 swap +316 MB of 500
+
+THREE EXPECTATIONS CORRECTED, NO KERNEL BUG
+  - hold-proof wanted ONE receipt under a cancelled id; there are TWO,
+    the request and the cancel.  Both movements belong in the vault, and
+    that is the point of a cancel leaving a record rather than quietly
+    undoing one.  Same for the issued permit: request plus issue.
+  - a unit arm claimed the hold and the cancel "never both refuse"; they
+    also never both ALLOW, once the boundary was made exclusive, and the
+    arm now asserts the partition.
+
+STILL RUNNING, BY INSTRUCTION
+  The two fake RPC nodes on 127.0.0.1:8731 and :8732 were left alone.

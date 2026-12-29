@@ -1,0 +1,124 @@
+IN-APP CONFIRM (kernel spec rule 45) -- BUILT AND PROVED WITH NO SHIP
+17 December 2026.  fhlo-escrow, branch kernel-split only.  No fake ship was
+booted (section 6); nothing on livehost, nothing on chain, no key but a
+throwaway made for the probe, and the poker repo was not opened.
+
+WHAT WAS ASKED (Mike, 16 December 2026, approved 7:39 PM)
+  An app asks %escrow on the buyer's own ship to open a Confirm panel owned
+  by %escrow -- not the app's own button.  Escrow accepts the spend only
+  when src.bowl is the paying ship.  Each request carries a single-use
+  nonce and an expiry, so a replay or a double charge is refused.  It is
+  all-or-nothing: a signed receipt returns or nothing moves.  Leave a
+  reserved slot in the request type for a future standing allowance
+  (subscriptions), unbuilt.
+
+1. THE SHAPE, AND WHY IT IS THIS SHAPE
+  A button an app draws is a button an app can press, so the panel is not
+  the app's: the app pokes %confirm-ask, escrow stores the request and the
+  PAYING SHIP reads it out of escrow itself -- /x/confirm/[ship], or a fact
+  on /confirm/[ship] -- with escrow's own words already written by
+  ++confirm-text, so a reader never builds the sentence and cannot build a
+  different one.  The panel says in those words that it is %fhlo-escrow's
+  and not the app's, that the app cannot press it, exactly which poke the
+  ship must send, and that doing nothing moves nothing.
+  THE SPEND IS ONE COMPARISON: ++confirm-why refuses unless src.bowl is the
+  ship the panel names as paying.  That is the same authorization rule 36
+  gave a move into an app, for the same reason -- Urbit authenticates the
+  sender, a sender cannot choose who it is, and a signature could be
+  captured and replayed inside its expiry while a poke cannot be sent at
+  all by anyone but the ship it comes from.  So a ship with NO WALLET can
+  confirm a spend, and the app that wrote the nonce still cannot spend it.
+  %confirm goes round the allow-list the way %move-in does: a payer is not
+  an app agent and never will be.
+
+2. THE NONCE AND THE EXPIRY
+  nonce  keyed app/nonce, and SPENT BY BEING ASKED, not by being paid: the
+         key goes into `nonces` at %confirm-ask and NOTHING EVER TAKES IT
+         OUT.  A panel that expired unused therefore cannot be re-opened
+         with the same nonce -- otherwise the expiry would be a delay and
+         not a limit.
+  id     app/id is taken ONCE ACROSS BOTH ROADS into a purchase.  A
+         confirmed panel and a plain %receipt now check each other's
+         `used` keys, so the same charge cannot be paid once by each.
+         That is the double charge, arriving by the other door.
+  expiry unix seconds.  A request must expire in the FUTURE (a panel whose
+         expiry is already now cannot be opened: there is no moment left
+         in which the ship could answer it), and a confirm landing in the
+         last second still counts -- `expires` is inclusive.
+  DOING NOTHING IS HOW A SHIP SAYS NO.  There is no decline poke, and this
+  is deliberate: an expired panel moves nothing and the nonce is dead.  A
+  %confirm-decline would be one arm if Mike wants the ship to be able to
+  say no out loud; it was not asked for and is not built.
+
+3. ALL-OR-NOTHING, AND THE RECEIPT
+  The spend is ONE entry through ++commit, which is the gate every balance
+  change already goes through: ++apply-legs applies every leg or none, a
+  short debit answers ~ and the poke is refused, the invariants are checked
+  on the candidate, and the SIGNED RECEIPT is filed in the vault under the
+  same sequence number as the journal entry.  There is no state in which
+  the money moved and the receipt did not, or the other way.
+  ++bal, ++put-bal, ++apply-legs and ++total MOVED from app/fhlo-escrow
+  into lib/fhlo-escrow, unchanged, so that all-or-nothing can be judged
+  with no pier -- which is what rule 45 asks to be shown.  The agent
+  imports the lib with *, so no call site changed and there is one
+  definition of each, not two.
+
+4. RULE 15 IS NOT WAIVED BY A CONFIRM
+  A confirm IS a purchase, so the vendor's own signature is required of it
+  like any other (rule 15, Mike 13 December): ++purchase-why is checked at
+  the ask -- a ship should not be shown a panel for a purchase that could
+  never be paid -- AND again at the confirm, against the ledger as it
+  stands then, so a vendor that has relinked since cannot be paid on a
+  signature only its old wallet would recover.  Waiving it would have made
+  the confirm a signature-free road to a ship-to-ship transfer, which is
+  the thing rule 15 exists to refuse.
+
+5. THE RESERVED SLOT
+  `standing=(unit standing)` is in the request type and NO ARM READS ANY OF
+  ITS FIELDS.  ++ask-why refuses any request that carries one, by name, so
+  the unbuilt feature cannot be half-used by accident.  +$standing's fields
+  (every, cap, until) are indicative only.  Building it means saying who
+  may set one, how it is revoked, what it caps and what the ship is shown
+  while it stands -- rules, not fields, and Mike's to give.  Note rule 12
+  already says each subscription charge is a separate purchase with its own
+  signed receipt, so a standing allowance has to be squared with that rule
+  before it is squared with any code.
+
+6. WHAT WAS RUN
+  tools/confirm-eval.py (NEW): ALL PASS, 49 checks, `urbit eval`, NO PIER.
+    the panel is escrow's (4), the ask (6), rule 12's moon cases (2), the
+    reserved slot (3), replay (4), expiry (5), SPOOFED SRC (6), rule 15's
+    signature (4), ALL-OR-NOTHING (7), the receipt (8).
+    NEGATIVE CONTROL, one thing changed: `?.` to `?:` on the src
+    comparison in ++confirm-why -- the one line the whole authorization
+    rests on -- turns SEVEN checks FAIL, including every spoof case.  Put
+    back: ALL PASS again.  (The first negative-control run BAILED instead
+    of failing, because a text check used ++need on a refusal that was no
+    longer there; the probe uses a ~-safe ++why now, so a broken rule
+    reports as FAIL lines and not as a crash with no lines at all.)
+  tools/hoon-check.py on sur, lib and all four agents: PASS all.
+  tools/auction-eval.py: ALL PASS, 26 checks (unaffected, and re-run).
+
+  NO FAKE SHIP WAS BOOTED.  The server-wide fake-ship flock was held by
+  another repo's rig (core ~zod and ~bus) for this whole session, as it was
+  for the 02:40-03:30 session before it.  SO THE WIRING IS NOT YET PROVED
+  ON A SHIP, and that is what is owed:
+  *** PART-PAID, 17 December 04:49-05:05 UTC, once the lock came free: the
+  *** state-10 desk installs and all four agents boot; escrow-proof's 29
+  *** checks are green against it; /x/backup still dumps a state-10 ledger and
+  *** the openssl round trip cues back to it.  The five wiring checks below
+  *** are still owed -- but FOUR of them need no second ship, because
+  *** ++confirm compares src.bowl with the ship the REQUEST names, so a single
+  *** thread can ask for a panel naming ~nec and confirm it as ~zod.  See
+  *** proof/ship-runs-20261217.txt section 7.
+    - %confirm-ask from an app agent opens a panel; the panel arrives on
+      /confirm/[ship] and reads at /x/confirm/[ship]
+    - a %confirm from the WRONG ship is nacked, with the words above
+    - a %confirm from the payer settles, the panel disappears, the receipt
+      is in the vault and the app's agent sees the new balances
+    - %confirm-ask twice with one nonce; a confirm after the expiry
+    - a %9 ledger comes forward to %10 with ++on-load and no load-failed
+      (two new fields, both empty; ++from-9 is compile-checked, not run)
+    - -test /=fhlo=/tests ~ and escrow-proof stay green
+  The %9 -> %10 upgrade is the one with real risk on a live pier, and it
+  is the same shape as the proven %8 -> %9: two fields added, nothing moved.

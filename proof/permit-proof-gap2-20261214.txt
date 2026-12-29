@@ -1,0 +1,70 @@
+PERMIT PROOF, CHECKS 4 AND 5, REWRITTEN TO THE GAP-2 RULE
+=========================================================
+14 December 2026.  fhlo-escrow, branch kernel-split.  Fake ~zod only; nothing live, nothing
+deployed, no ship killed.  Companion to proof/permit-proof-silence-20261214.txt, which left
+check 4 failing on purpose and named this decision as the one next step.
+
+MIKE'S DECISION
+---------------
+The permit survives a confirm, and `issued` still counts it.
+
+That is what the ledger has done since gap 2.  desk/app/fhlo-escrow.hoon:1019 says it in so many
+words -- THE PERMIT IS KEPT -- and the reason is that a permit is the signed thing a player holds.
+The chain, not the ledger, decides whether it has been spent: the contract's `used(bytes32)` is the
+one true answer, and the ledger reads it rather than guessing.  A ledger that threw the permit away
+on its own say-so would be destroying the player's copy of a signed promise on a guess.
+
+So checks 4 and 5 were written against an older rule -- "a confirm spends the permit, and `issued`
+drops back to 0" -- and the code had moved on from it.  The proof was right to fail.  Agreeing with
+the code was the fix only because the code is what Mike decided; the assertion was changed after the
+rule was settled, not to make a red light go green.
+
+WHAT CHANGED
+------------
+desk/ted/permit-proof.hoon, and nothing else.  57 insertions, 20 deletions, one file:
+
+  * ++permit-kept, a new helper and the mirror of the existing ++no-permit.  It reads the permit
+    back and checks it is still there AND that `to` and `amt` are unchanged -- a permit that
+    survived but was quietly rewritten would fail.  It prints no PERMIT line, so permit_check.py's
+    merge-by-id input is byte-identical to before.
+
+  * check 4, "a confirm spends the permit", now asserts: after the confirm the permit is KEPT with
+    its address and amount intact, the pending balance is 0, the withdrawn balance is the full 7
+    FHLO, and `issued` is 1, not 0.  The same two assertions are repeated after the second confirm
+    is refused, so a refused confirm cannot quietly erase the permit either.
+
+  * check 5, "the domain moves; what is signed still stands", now asserts `issued 2` where it read
+    1, and `issued 2` at the end where it read 0, with the permits named one by one: w-1 kept at 2
+    FHLO, w-3 kept at 5 FHLO, w-4 never issued at all.
+
+  * the header's STATE note is replaced by a GAP 2 note, so the next reader meets the rule before
+    the checks.
+
+permit_check.py's vectors were not touched.  The ledger was not touched.
+
+THE RUNS, FAKE ~ZOD
+-------------------
+    -fhlo!permit-proof 0x<the test key, dot-grouped>
+
+    PASS  1 no signer: no permit, as before
+    PASS  2 the signer and the domain
+    PASS  3 a player's withdrawal, and its permit
+    PASS  4 a confirm spends the permit
+    PASS  5 the domain moves; what is signed still stands
+    custody 26467541648237000000000000000000, withdrawn 13000000000000000000
+    permits outstanding 2, signer ~
+    ALL PASS
+    elapsed: 12 s
+
+Run a second time on the same boot, to be sure it is reproducible: the same five PASS lines, the
+same `permits outstanding 2, signer ~`.  `permits outstanding 2` is the whole point of the change --
+w-1 and w-3, both confirmed or signed for, both still in the player's hands.
+
+    -test /=fhlo=/tests ~     ok=%.y    (140 arms)
+
+FLOORS
+------
+Boot and runs above the floors throughout: available 2,943 MB at the guard check (floor 1,000),
+swap +332 MB of 500.  Fake ~zod only, |exit-ed, pier removed, flock free, no urbit left running.
+The test key was read from /path/to/fhloston-specs/test-keys/, outside every repo, and appears in no
+file here -- the runs above are filtered.

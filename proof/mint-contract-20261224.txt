@@ -1,0 +1,133 @@
+FHLO mint: our own contract (contracts/FhloToken.sol), 24 December 2026 UTC
+
+Why: tocwex's deployer keeps 10% of a mint in FHLO. Mike, 23 December 2026, 5:35 PM PT: "I'm not going to give them
+10% and our elegant formula requires that SA/V calculation. Let's make our own code."
+
+What: a plain ERC-20 on OpenZeppelin 5.6.1 (MIT). The constructor mints 26,467,541,648,250 FHLO to one named address.
+There is no other mint, no burn, no owner, no fee, no pause and no upgrade.
+
+The number: 6,162 x 2^32 + 1,953,170,298. It is also the volume, to the nearest whole number, of the sphere of surface
+area 2^32 (exactly 26,467,541,648,249.90...). V / SA is 6,162 and the remainder is the reserve. No text on this server
+states Mike's SA/V formula; this reading was worked out from the numbers, and Mike has not yet confirmed it is his.
+
+Sepolia token 0x5aCdb885841de07219eBA829BF87e7B0EF888e3A, deployed once from commit ded1bb2. Source NOT published.
+The deployer holds the rest of the supply. It is a test token worth nothing. This run did not touch the earlier test
+token, vault or deposit contract, and those still use the earlier token.
+
+Not done: no outside review, nothing on mainnet, and no mainnet holder address chosen.
+Whoever wrote this had read tocwex's GPL contracts the same day. No text was copied; the contract is one OpenZeppelin
+import and a constructor.
+
+==== node tools/mint-test.mjs (in-memory EVM)
+compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+the number
+  PASS  6,162 x 2^32 plus the reserve is rule 3’s total  (26467541648250)
+  PASS  it is the volume, to the nearest whole number, of the sphere of surface area 2^32
+  PASS  V / SA, whole part, is the share per point  (6162)
+  PASS  and the remainder is the founder’s reserve  (1953170298)
+
+the code
+  PASS  solc has no errors and no warnings  (0)
+  PASS  built from our file and OpenZeppelin only (6 files)
+  PASS  its functions are the nine of ERC-20 and no others  (allowance(address,address) approve(address,uint256) balanceOf(address) decimals() name() symbol() totalSupply() transfer(address,uint256) transferFrom(address,address,uint256))
+  PASS  no receive and no fallback
+  PASS  nothing in the running code varies by who deployed it  (0)
+  PASS  the running code cannot call out, delegate, create or self-destruct
+  PASS  negative control: the same scan does find CALL in the withdrawal vault
+
+the mint
+  PASS  a mint to the zero address is refused
+  PASS  the deployed code is the compiled code  (1786 bytes, 0x5ccdf27229d54943f452a090ca3e48e4864e053419741967a2dc0366e49a7c9e)
+  PASS  totalSupply is exactly the total  (26467541648250000000000000000000)
+  PASS  decimals  (18)
+  PASS  symbol  (FHLO)
+  PASS  the named holder has all of it  (26467541648250000000000000000000)
+  PASS  the deployer, who is not the holder, has none  (0)
+  PASS  one event: a single Transfer from zero  (1)
+
+transfers
+  PASS  the holder sends 6,162
+  PASS  all 6,162 arrive: no fee  (6162000000000000000000)
+  PASS  and exactly that left the holder  (26467541642088000000000000000000)
+  PASS  nobody sends more than they have  (ERC20InsufficientBalance)
+  PASS  the deployer cannot take a holder’s tokens  (ERC20InsufficientAllowance)
+  PASS  neither can the first holder  (ERC20InsufficientAllowance)
+  PASS  an approved spender can
+  PASS  up to what was approved and no more  (ERC20InsufficientAllowance)
+  PASS  sending to zero, a burn by another name, is refused  (ERC20InvalidReceiver)
+
+no back door
+  PASS  mint(address,uint256) from the deployer is refused
+  PASS  mint(uint256) from the deployer is refused
+  PASS  burn(uint256) from the deployer is refused
+  PASS  burnFrom(address,uint256) from the deployer is refused
+  PASS  owner() from the deployer is refused
+  PASS  transferOwnership(address) from the deployer is refused
+  PASS  pause() from the deployer is refused
+  PASS  setFee(uint256) from the deployer is refused
+  PASS  upgradeTo(address) from the deployer is refused
+  PASS  grantRole(bytes32,address) from the deployer is refused
+  PASS  blacklist(address) from the deployer is refused
+  PASS  mint(address,uint256) from the first holder is refused
+  PASS  mint(uint256) from the first holder is refused
+  PASS  burn(uint256) from the first holder is refused
+  PASS  burnFrom(address,uint256) from the first holder is refused
+  PASS  owner() from the first holder is refused
+  PASS  transferOwnership(address) from the first holder is refused
+  PASS  pause() from the first holder is refused
+  PASS  setFee(uint256) from the first holder is refused
+  PASS  upgradeTo(address) from the first holder is refused
+  PASS  grantRole(bytes32,address) from the first holder is refused
+  PASS  blacklist(address) from the first holder is refused
+
+with the withdrawal vault
+  PASS  the vault pays a signed permit in this token
+  PASS  the full amount arrives  (250000000000000000000)
+  PASS  and the vault holds the rest  (750000000000000000000)
+  PASS  after all of that every token is accounted for  (26467541648250000000000000000000)
+  PASS  and totalSupply has not moved  (26467541648250000000000000000000)
+  PASS  no tocwex or Slab name anywhere in the file
+
+ALL PASS: 56 passed, 0 failed
+
+==== node tools/sepolia-mint.mjs live
+FHLO mint on Sepolia -- LIVE
+2026-12-24T01:39:29.354Z  compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+deployer and first holder 0x4430CfFd99D29EDa9318e74E540e10998b8ddc40
+test recipient            0x2c642d0c54e826c9df4B1854Dab80AEffd1080de
+
+sent
+  deploy: 0xae0f2666356a88dcf8ac0fa6244ebf3446142e47b5a00b654bbf06bf25c621c9  block 12399916  gas 3429736
+  token 0x5aCdb885841de07219eBA829BF87e7B0EF888e3A
+  transfer: 0xe744ee938058df5f3a891cae5674ff7d0538dd90b3475ffd6fbd4b40077e18ca  block 12399919  gas 140858
+
+node 1: https://ethereum-sepolia-rpc.publicnode.com
+  PASS  the code on chain is byte for byte the compiled code  (0x5ccdf27229d54943f452a090ca3e48e4864e053419741967a2dc0366e49a7c9e)
+  PASS  totalSupply is 26,467,541,648,250 with 18 decimals  (26467541648250000000000000000000)
+  PASS  decimals  (18)
+  PASS  name  (FHLO)
+  PASS  symbol  (FHLO)
+  PASS  before the transfer the first holder had all of it  (26467541648250000000000000000000)
+  PASS  and the recipient had none  (0)
+  PASS  after it the recipient has exactly the 6,162 sent: no fee  (6162000000000000000000)
+  PASS  and the first holder has exactly the rest  (26467541642088000000000000000000)
+  PASS  one mint and one transfer, and nothing else  (2 events, 1 mint)
+  PASS  every back-door call from the deployer is refused (mint, burn, owner, pause, fee, upgrade and so on)  (11)
+
+node 2: https://sepolia.drpc.org
+  PASS  the code on chain is byte for byte the compiled code  (0x5ccdf27229d54943f452a090ca3e48e4864e053419741967a2dc0366e49a7c9e)
+  PASS  totalSupply is 26,467,541,648,250 with 18 decimals  (26467541648250000000000000000000)
+  PASS  decimals  (18)
+  PASS  name  (FHLO)
+  PASS  symbol  (FHLO)
+  PASS  before the transfer the first holder had all of it  (26467541648250000000000000000000)
+  PASS  and the recipient had none  (0)
+  PASS  after it the recipient has exactly the 6,162 sent: no fee  (6162000000000000000000)
+  PASS  and the first holder has exactly the rest  (26467541642088000000000000000000)
+  PASS  one mint and one transfer, and nothing else  (2 events, 1 mint)
+  PASS  every back-door call from the deployer is refused (mint, burn, owner, pause, fee, upgrade and so on)  (11)
+
+  PASS  the code on chain cannot call out, delegate, create or self-destruct
+
+ALL PASS: 23 passed, 0 failed

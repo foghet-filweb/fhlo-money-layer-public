@@ -1,0 +1,93 @@
+The withdrawal contract compiles under solc 0.8.24
+13 December 2026, fhlo-escrow, branch kernel-split.  Nothing was deployed.
+
+Mike's instruction: "Install solc 0.8.24 without sudo (user-level, e.g. solc-select or a pinned
+binary), compile the Sepolia contracts, and stop before deploying.  Report the throwaway signer's
+Sepolia address so Mike can send test ETH to it."
+
+WHAT WAS INSTALLED, AND WHERE
+-----------------------------
+    npm install solc@0.8.24          (no sudo, no global install, no PATH change)
+    into the session scratchpad, a directory outside every repo.
+    node -e "require('solc').version()"
+      -> 0.8.24+commit.e11b9ed9.Emscripten.clang
+
+Nothing was added to the system: no apt, no systemctl, no /usr/local/bin.  solc-select was not
+needed, because the npm package pins the exact compiler build and carries it inside the package.
+@openzeppelin/contracts 5.6.1 was already in the scratchpad from the earlier work and was reused.
+
+THE COMPILE
+-----------
+    FhloWithdrawal.sol, pragma solidity 0.8.24
+    optimizer enabled, 200 runs; evmVersion cancun
+    imports resolved from @openzeppelin/contracts 5.6.1
+
+    compiler 0.8.24+commit.e11b9ed9.Emscripten.clang
+    SafeERC20: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 2
+    Bytes: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 0
+    Panic: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 0
+    ShortStrings: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 2
+    StorageSlot: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 0
+    Strings: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 3
+    ECDSA: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 3
+    MessageHashUtils: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 1
+    Math: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 0
+    SafeCast: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 4
+    SignedMath: creation 135 bytes, runtime 85 bytes (limit 24576), abi entries 0
+    FhloWithdrawal: creation 4112 bytes, runtime 2910 bytes (limit 24576), abi entries 22
+    RESULT: compiled, nothing deployed
+
+NO ERRORS AND NO WARNINGS.  The libraries above are OpenZeppelin's internal libraries; solc emits a
+135-byte stub for each because every one of their functions is internal and gets inlined, so none
+of them is a separate deployment.  Only FhloWithdrawal is deployable, and its runtime code is
+2,910 bytes against the 24,576-byte EIP-170 limit -- about one eighth.
+
+THE ABI THE COMPILER PRODUCED
+-----------------------------
+    0x76c5d758  view        WITHDRAW_TYPEHASH()
+    0x7a0ed6ff  view        digest(address,uint256,bytes32,uint256)
+    0xf698da25  view        domainSeparator()
+    0x84b0196e  view        eip712Domain()
+    0x238ac933  view        signer()
+    0xfc0c546a  view        token()
+    0xb07c411f  view        used(bytes32)
+    0x047f15cf  nonpayable  withdraw(address,uint256,bytes32,uint256,uint8,bytes32,bytes32)
+    event  EIP712DomainChanged()
+    event  Withdrawn(bytes32,address,uint256)
+    error  ECDSAInvalidSignature()  ECDSAInvalidSignatureLength(uint256)
+    error  ECDSAInvalidSignatureS(bytes32)  InvalidShortString()
+    error  PermitExpired(uint256)  PermitUsed(bytes32)
+    error  SafeERC20FailedOperation(address)  StringTooLong(string)
+    error  WrongSigner(address)  ZeroAddress()  ZeroAmount()
+
+CROSS-CHECK AGAINST THE LEDGER
+------------------------------
+  used(bytes32) is 0xb07c411f in the compiled ABI, and 0xb07c411f is the constant
+  ++used-selector in desk/lib/fhlo-escrow.hoon.  They agree.  The ledger can read this contract.
+
+  A GAP, FOR MIKE: the ledger also reads confirms(bytes32), 0xf055eca3, for the re-deposit path.
+  No contract in contracts/ implements it -- the deposit-side contract has not been written.
+  Nothing is broken today, because the re-deposit switch is off, but the re-deposit path cannot be
+  tried on Sepolia until that contract exists.
+
+WHAT WAS NOT DONE
+-----------------
+  Not deployed.  No transaction was built, signed or sent, to Sepolia or to anything else.  No RPC
+  endpoint was contacted.  The compile produced an ABI and a creation-code hex string in the
+  scratchpad, and the work stopped there.
+
+THE THROWAWAY SIGNER
+--------------------
+  permit-SPEC.md point 4: "a throwaway test key made on the server, OUTSIDE every repo, never on a
+  real ship."  One was made, on the server, in /path/to/fhloston-keys -- which is not inside any git
+  repository (git rev-parse there: "not a git repository").  The private key file is mode 600, and a
+  grep for the address across fhlo-escrow, core-repo and fhloston-specs returns nothing, so it is in
+  no repo, no ship and no commit.  Only the address is reported, in the hand-off note to Mike.
+
+  It holds 0 ETH.  It is a test key: it must never touch mainnet and never hold real value.
+
+  WARNING: the key in the unit tests, address 0x17c5185167401eD00cF5F5b2fc97D9BBfDb7D025, is a
+  PUBLISHED TEST VECTOR -- its private key is in this repo, in plain sight.  Do not send it ETH, and
+  never make it the contract's signer on any chain that matters.
+
+  The real withdrawal signing key is permit point 9 and is still open.  Nothing here changes that.

@@ -1,0 +1,90 @@
+Go-live means test mode is off, and %reset is refused when it is
+13 December 2026, fhlo-escrow, branch kernel-split.  Nothing was deployed and nothing is scheduled.
+
+Mike's instruction: "Make the go-live install start with sandbox %.n (a separate, clearly named
+go-live init or build setting; test installs stay sandbox), and add a test that %reset is refused
+when sandbox is off.  Run the proofs."
+
+WHY THIS MATTERED
+-----------------
+The read-only vault check earlier the same day found one arm that can erase the whole ledger:
+%reset, in the admin poke, replaces the state with a fresh one -- every receipt, every permit, the
+journal and the notices gone, keeping only the allow list.  It is gated on the sandbox flag, and
+the gate holds: `sandbox` is written in ++fresh and nowhere else, no poke sets it, and every
+migration carries it through untouched.  But ++on-init read `(fresh ~ %.y)`, so EVERY ledger built
+from this desk started sandboxed, and the gate protected nothing in practice.
+
+THE BUILD SETTING
+-----------------
+lib/fhlo-escrow.hoon now carries one word:
+
+    ++  go-live  `?`|
+
+  `?`|   a TEST install.  on-init starts it with sandbox %.y: %reset, %test-skew, %set-wallets and
+         %set-withdrawal-signer are allowed, and so is minting out of thin air.  Every pier today.
+  `?`&   the GO-LIVE install.  on-init starts it with sandbox %.n, and nothing in the ledger can
+         turn the sandbox back on.  The vault is the permanent record from then on.
+
+and app/fhlo-escrow.hoon's on-init is now
+
+    `this(state (fresh ~ !go-live))
+
+so the sandbox is the negation of go-live and there is no second place to keep in step.  Flipping it
+is a ONE-WAY door and deliberately the whole change: one word, one file, nothing else in the diff,
+so a reviewer of the go-live build sees it at a glance.  A built ledger reports which it is at
+/x/status.
+
+THE GATE, MADE TESTABLE
+-----------------------
+The four sandbox-only arms each carried their own `?. sandbox.s (refuse "...")`, which no unit test
+could reach: the refusal lived inside the agent's poke, and no poke can turn the sandbox off, so
+there was no way to build a ledger in the refusing state from a test.  They now all ask one lib arm:
+
+    ++  sandbox-why
+      |=  [arm=@tas sb=?]
+      ^-  (unit tape)
+      ?:  sb  ~
+      `:(weld "%" (trip arm) " is sandbox-only")
+
+The refusal strings are unchanged, word for word.  Three new unit tests, in tests/lib/fhlo-escrow:
+
+  test-reset-is-refused-when-the-sandbox-is-off
+      the refusal is there, it reads "%reset is sandbox-only", and with the sandbox on it is ~
+
+  test-every-sandbox-only-arm-is-refused-when-the-sandbox-is-off
+      the same for %test-skew, %set-wallets and %set-withdrawal-signer
+
+  test-a-test-build-is-sandboxed-and-go-live-is-not
+      written against ++go-live itself -- "a go-live ledger refuses %reset, a test ledger allows
+      it" -- so it holds whichever way the setting is built and does NOT have to be edited on the
+      day it is flipped.  Both settings are then spelled out, so neither branch is untested.
+
+THE PROOFS, ON FAKE ~zod
+------------------------
+    -test /=fhlo=/tests ~          ok=%.y
+                                   140 arms now: 89 in tests/lib/fhlo-escrow (86 + the three
+                                   added here), 22 in fhlo-auction, 29 in fhlo-airdrop.  The
+                                   three new arms appear by name in the ship's log, so they ran.
+    -fhlo!escrow-proof             ALL PASS, allow-list: ~
+    -fhlo!deposit-credit-proof     ALL PASS
+    -fhlo!backup-restore-proof     %arm ARMED, %dump DUMPED 6768 bytes
+      seal                         6768 plain -> 6800 sealed
+      test                         RESTORE OK: byte for byte, 6768 bytes
+      wrong passphrase             refused: "the sealed file did not open"
+
+    -fhlo!permit-proof             NO VERDICT: it printed nothing in 480 s and was aborted.  It is
+                                   not part of today's baseline and was not run earlier today
+                                   either; it was not re-tried, per the two-tries rule.  PARKED as
+                                   a thing to look at, not claimed as a pass and not claimed as a
+                                   failure.
+
+Boot at 2,813 MB available (floor 2,500); the boot dipped to 853 MB for about three minutes while
+it parsed the pill, which is the known transient and is why nothing else was started during it.
+During the runs 2,775-2,968 MB available (floor 1,000), swap +321 MB of 500.  The ship was
+|exit-ed and its pier removed; the lock is free.
+
+WHAT WAS NOT DONE
+-----------------
+++go-live was NOT flipped.  This branch still builds a test ledger, which is what every pier wants
+today.  Nothing was installed on any live ship, nothing was deployed, and no timer or cron entry was
+created for the snapshots (see /path/to/fhloston-specs/snapshot-plan.md).

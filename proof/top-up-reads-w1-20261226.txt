@@ -1,0 +1,77 @@
+A top-up waits for a fresh reading of W1: proof record, 26 December 2026
+Code: commit 41f145c, branch reserve-auction. Nothing was sent to any chain and no real ship was used.
+
+1. The same single top-up, on a ledger with nothing to spare (tools/top-up-read-eval.py, first case):
+   before (a796baf): FROZEN as soon as both nodes confirmed it, nothing credited
+   after  (41f145c): W1 is read again, the 50 tokens are credited, no freeze
+
+2. tools/audit-run.sh, whole, on one fresh fake ~zod, shut down with |exit. First run. deposit-credit-proof now sets the
+   wallets to hold exactly what is owed, then tops up 777. The ship's own lines: "confirmed on chain; reading W1 before
+   it is credited", then "W1 read; credited 777000000000000000000".
+
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. top-up-read-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS
+
+3. tools/top-up-read-eval.py, in full, from that audit run (its last NOTE is the re-deposit fault, decision log entry 26):
+
+-- 1. one top-up
+PASS  confirmed: nothing credited yet, and both nodes are asked what W1 holds
+PASS  W1 read with the tokens in it: credited, no freeze
+PASS  and it cannot be credited again
+PASS  one block short of deep enough: nothing asked, nothing credited
+PASS  W1 read again and still one token short: FROZEN, as before
+-- 2. a node that cannot be read
+PASS  nothing credited, no freeze, the top-up waits
+PASS  the next good reading credits it
+PASS  asking about the top-up again starts another reading
+PASS  which credits it once
+-- 3. a reading asked for before the top-up was confirmed
+PASS  one is under way: no second question goes out beside it
+PASS  it credits nothing, and a new one goes out
+PASS  the new one credits it
+PASS  two top-ups: the first reading credits only the first
+PASS  and the second reading the second
+PASS  two confirmed at once: both credited, no freeze
+-- 4. with a signed permit on the books
+PASS  the figure alone credits nothing: the vault is asked about the permit
+PASS  the permit explains the rest: credited, no freeze
+PASS  a round on an older reading is not cut short
+PASS  it credits nothing, and a new reading goes out
+PASS  which credits it
+PASS  the vault cannot be read: nothing credited, no freeze
+PASS  asked again, it is credited
+-- 5. when it cannot be done
+PASS  a frozen ledger credits nothing and does not crash
+PASS  W1 never read and no token set: the check is refused
+PASS  W1 never read: the check is refused
+-- not covered by this change
+NOTE  a re-deposit with nothing to spare: FROZEN bal=6062 over=-100 parked=0 pending=0 asksw1=0 asksp=0
+ALL PASS
+
+4. tools/sepolia-reserve.mjs, taught to answer the new reading:
+   rehearse (simulated, every day and the sale): 68 passed, 0 failed
+   live, on a COPY of the live run's state, before the sale may start: 32 passed, 0 failed. It read both Sepolia nodes,
+   sent no transaction and stopped at "NEXT: day 2, the sale". The real run's state file was not touched.

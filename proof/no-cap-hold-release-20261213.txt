@@ -1,0 +1,97 @@
+Mike's three answers, built and proven
+======================================
+13 December 2026, fhlo-escrow kernel-split.  main untouched at 0776fa0; the
+poker repo untouched; nothing deployed; both fake piers |exit'ed and removed.
+
+What Mike decided (relayed through Claude Duet)
+-----------------------------------------------
+1. Rule 31: "Star are allowed."  A star's app registers as a vendor like a
+   planet's.
+2. The re-deposit has NO CAP: the "out" ceiling is no longer a refusal.
+3. A HOLD instead: a re-deposit up to what that ship has withdrawn through
+   escrow credits as normal; anything above it is recorded on chain-confirm,
+   with a receipt in the permanent vault, but stays UNCREDITED AND FLAGGED
+   until a manual release.  No dollar price is used anywhere in it.  The
+   switch-off behaviour is unchanged.
+
+What the kernel does now
+------------------------
+- ++registration-why takes ?(%duke %king): a planet or a star registers, a
+  galaxy does not, a moon and a comet never.
+- ++depositor-why no longer compares the ask to anything.  It gates on the
+  ship's class, on a linked wallet, on a non-zero amount, and on the ship
+  having EVER withdrawn (its history, which never falls).
+- Two numbers where %4 had one.  withdrew = what a ship has ever taken out,
+  monotonic, the gate.  out = what it still has out, the amount that credits
+  at once.  Keeping them apart is what makes "no cap" true rather than a cap
+  of another shape: a ship that puts everything back may withdraw and put
+  back again, for ever.
+- ++credit-split [amt out] -> [credit held].  On %deposit-confirm the entry
+  carries up to two legs, both out of %withdrawn: one to %player for the
+  credit, one to the new %held account for the surplus.  Nothing is minted;
+  a deposit larger than all the FHLO ever withdrawn by anybody records
+  nothing at all and stays pending for a person.
+- %held is an account like any other: it is in the invariants, on
+  /x/balance/held/<@p>, and in the receipts' canonical text.
+- admin %release-held id moves the whole hold %held -> %player in one entry
+  with its own receipt.  Nothing times out into it and no agent can ask for
+  it: a hold ends when a person says so.
+- /x/deposit/holds and the holds/held fields of /x/deposit/settings are the
+  flag a reader sees without asking for the list.
+
+Checks run, on fake ~zod piers
+------------------------------
+boot:   available 2863 MB (floor 2500), live guard 2776 MB
+-test /=fhlo=/tests ~          ok=%.y   121 arms, 0 FAILED
+                               (70 escrow + 22 auction + 29 airdrop)
+-fhlo!escrow-proof             ALL PASS 23/23, allow-list ~ at cleanup
+                               20 now takes a STAR's registration and refuses
+                               a galaxy's, a moon's and a comet's
+                               23 now ACCEPTS the 200 ask against a 150
+                               history (no cap), and proves nothing is held
+                               by asking and no hold can be released
+-fhlo!auction-lib-test         ALL PASS
+-fhlo!escrow-lib-test          ALL PASS
+-fhlo!deposit-credit-proof     ALL PASS, both halves:
+   "a confirmed re-deposit credits 1:1"
+   "above the ship's history it is held, and released by hand"
+   The ledger said, in its own words:
+     dd: confirmed on chain; credited 40000000000000000000 to ~sampel-palnet
+     de: confirmed on chain; credited 60000000000000000000 to ~sampel-palnet,
+         40000000000000000000 HELD above its withdrawal history
+   then %release-held moved the 40 across, and a second release was refused
+   ("nothing is held under de").
+
+%4 -> %5 migration, RUN on a second pier
+----------------------------------------
+Installed e8688bd (the %4 tree) on a fresh pier, ran THAT version's
+escrow-proof to ALL PASS 23/23 to populate the ledger, read the scries,
+committed the new tree -> "gall: bumped %fhlo-escrow", read them again:
+
+  totals, status, active, links, vault/count, out/~sampel-palnet,
+  out/~marzod, badges, badge/demo      ALL BYTE-IDENTICAL
+
+  genesis 26,467,541,648,250   total-in 800   custody 26,467,541,648,780
+  withdrawn 270   status [0 67 0 0]   vault 41 receipts   i1/i2/i3 %.y
+
+New fields after the upgrade:
+  /x/withdrew/~sampel-palnet   150  (seeded from %4's out: the history)
+  /x/withdrew/~marzod          0
+  /x/balance/held/~sampel-palnet  0
+  /x/deposit/settings          ... pending 1, issued 1, holds 0, held 0
+  /x/deposit/holds             ~
+Then the new escrow-proof on the migrated pier: ALL PASS 23/23.
+
+final guard: available 2948 MB (floor 1000), swap 975 MB, +326 MB since
+baseline (max 500).  Both piers |exit'ed and removed; the lock is free.
+
+Still open for Mike
+-------------------
+- The deposit contract is still unwritten (no compiler on the server).
+  What it must do is in /path/to/fhloston-specs/withdrawal-metamask-shape.md.
+- Who releases a hold, and on what evidence?  Today it is an admin poke from
+  the host ship, which is to say Mike.
+- The orphan fake JSON-RPC node from yesterday is STILL RUNNING: PID 3613391
+  (python3 -I fakenode.py on 127.0.0.1:8731, ~10 MB).  kill/pkill are
+  deny-listed to me, so it needs `kill 3613391` by hand.  It was used again
+  today, by deposit-credit-proof, which is the only thing it is good for.

@@ -1,0 +1,176 @@
+Sepolia test, part 1: REHEARSED, NOT YET DEPLOYED
+23 December 2026, fhlo-escrow, branch kernel-split.  NOTHING HAS BEEN SENT TO SEPOLIA.
+
+The deployer has no Sepolia ETH, and every faucet found needs a person (a captcha, or a mainnet
+balance).  So the whole run was rehearsed with eth_simulateV1: real Sepolia nodes execute the real
+bytecode on top of live Sepolia state, and keep none of it.  "On chain" in the log below means that.
+Verifying the contracts, waiting for real blocks and finality, and node 2 answering for itself are
+the parts a rehearsal cannot show (it answers for both nodes, and it makes up the one early "no").
+
+  compile    solc 0.8.24 ran with no refusal: FhloWithdrawal runtime 2,910 bytes, FhloDeposit 3,083
+  ledger     app/fhlo-escrow itself, run off-ship in `urbit eval` (tools/ledger-eval.py): it issued
+             every permit and read every reply.  Its clock is the harness's (the 5-minute hold and
+             the wait past the deadline are moved, not waited out).  No ship was booted.
+  keys       test keys in /path/to/fhloston-keys, outside every repo, never printed
+  the pause  is the LEDGER's switch, on its own key.  The deployed v1 vault has no pause of its own:
+             a permit already handed out still pays until its deadline.  An on-chain pause is in
+             withdrawal-contract-v2, which is another branch.
+  the person's wallet  is a destination only.  It signed nothing, so its permit was issued with the
+             ledger's two wallet-signature switches off; they were on for everything after it.
+
+To run it for real, once the deployer is funded (about 14.5 million gas in all):
+  NODE_MODULES=<dir with package.json's modules> node tools/sepolia-proof.mjs live
+
+Still parked: the tile-to-MetaMask withdrawal (step 6) and the expired-permit proof (step 7).
+
+FHLO escrow: Sepolia test, part 1 -- REHEARSAL (eth_simulateV1: nothing sent)
+2026-12-23T22:26:58.000Z  chain 11155111  head block 12399012
+deployer 0x4430CfFd99D29EDa9318e74E540e10998b8ddc40
+signer   0xC47d33c32AC4435F4Fd65E8828F172d391352b80
+pause    0xEA4D9246798E258C9EdE6E75216525Af3AfE2D60
+wallet   0x2c642d0c54e826c9df4B1854Dab80AEffd1080de (test recipient)
+token    0xA91692059Aa24b9e6a438809Ef4e20E215ed752d
+vault    0xe53476897750226fC8a8F4BBb4fe8d6BE7509334
+deposit  0x77152f11c7B6A71fc543FecFD7cB3C0c13006461
+
+POINT 9 -- the keys
+  PASS  deployer, signer, pause and wallet are four different keys
+  PASS  sepolia-deployer.key is readable by root only
+  PASS  sepolia-signer.key is readable by root only
+  PASS  sepolia-pause.key is readable by root only
+  PASS  sepolia-recipient.key is readable by root only
+  PASS  /path/to/fhloston-keys is in no git repository
+  PASS  none of the four keys is in this repo
+  (ledger: 54 steps replayed off-ship in 86 s)
+  PASS  the ledger’s permit settings do not show the signing key
+
+POINT 3 -- bad addresses are refused, and a link needs the wallet’s signature
+  PASS  ledger refuses: linking the zero address  ("the zero address is not a wallet")
+  PASS  ledger refuses: linking the deployed token contract  ("is a contract address, not a wallet")
+  PASS  ledger refuses: linking the deployed vault contract  ("is a contract address, not a wallet")
+  PASS  ledger refuses: linking the deployed deposit contract  ("is a contract address, not a wallet")
+  PASS  ledger refuses: a link with no signature  ("linked only after it signs")
+
+POINT 11 -- the link message names the ship, the purpose and an expiry
+  PASS  the ledger’s message is the one the wallet signed  (fhlo-link/1|~sampel-palnet|link this wallet to this ship for FHLO escrow withdrawals and re-deposits|expires:1798072018)
+  PASS  ledger refuses: a signature naming another ship  ("was signed by 0x")
+  PASS  ledger refuses: a signature from another wallet  ("was signed by 0x")
+  PASS  ledger refuses: an expired signature  ("that link signature expired")
+  PASS  ledger takes: the wallet’s own signature (made by ethers signMessage)
+
+POINT 8 -- caps, and the pause on its own key
+  PASS  ledger refuses: the host flipping the pause unsigned  ("switch key")
+  PASS  ledger refuses: the permit signer flipping the pause  ("not by the switch key")
+  PASS  ledger takes: pause by the pause key
+  PASS  ledger refuses: a withdrawal while paused  ("withdrawals are paused")
+  PASS  ledger refuses: unpause by the signer key  ("not by the switch key")
+  PASS  ledger takes: unpause by the pause key
+  PASS  ledger refuses: 51 FHLO against a 50 permit cap  ("one permit may be for at most")
+  PASS  ledger refuses: 20 more FHLO against a 60 day cap  ("at most 60000000000000000000 in a day")
+
+POINT 7 -- the balance is debited before anything is signed
+  PASS  ledger refuses: a request the wallet did not sign  ("needs two keys")
+  PASS  ledger refuses: a signature for a different amount  ("A withdrawal's destination is pinned")
+  PASS  ledger takes: the withdrawal request
+  PASS  player balance before  (6162000000000000000000)
+  PASS  player balance after the request  (6121999999999876543211)
+  PASS  and at that moment no permit exists  (NONE)
+  PASS  ledger refuses: signing inside the hold  ("waits out the hold first")
+  PASS  ledger takes: signing after the hold
+
+POINT 1 -- exact address and amount
+  PASS  the permit’s address, 20 bytes  (0x2c642d0c54e826c9df4b1854dab80aeffd1080de)
+  PASS  the permit’s amount  (40000000000123456789)
+  PASS  call data word 1: the address, 00-padded  (0000000000000000000000002c642d0c54e826c9df4b1854dab80aeffd1080de)
+  PASS  call data word 2: the amount, 00-padded  (0000000000000000000000000000000000000000000000022b1c8c122efbcd15)
+  PASS  the ledger’s used(id) call data is ethers’  (0xb07c411f23da4821cf3001d5e7c0fdaa384268c4016400abc0348e8bdfb922d1ea07913f)
+
+POINTS 2 and 10 -- the ledger’s bytes against ethers.js 6.17.0
+  PASS  id hash  (0x23da4821cf3001d5e7c0fdaa384268c4016400abc0348e8bdfb922d1ea07913f)
+  PASS  EIP-712 digest  (0x5d6781220bd04bdb4e05658f2efbbb2957a7dade2e8385ddd8fa65d64ba4aa72)
+  PASS  the signature, byte for byte what ethers signs
+  PASS  ethers verifyTypedData recovers the signer  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  low s
+  PASS  permit: tools/permit_check.py rebuilds the digest and recovers the signer  (OK   sepolia-w1: 0xc47d33c32ac4435f4fd65e8828f172d391352b80 ...)
+
+DEPLOY
+  deploy TestFHLO: (simulated)  gas 3429723
+  deploy FhloWithdrawal: (simulated)  gas 4724269
+  deploy FhloDeposit: (simulated)  gas 4991717
+  fund the vault with the ledger’s custody figure: (simulated)  gas 140906
+  PASS  vault.token()  (0xA91692059Aa24b9e6a438809Ef4e20E215ed752d)
+  PASS  vault.signer() is the test signer  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  vault.domainSeparator() is ethers’, for chain 11155111  (0x9d910801ca0608f6ed81c79c8da694fc4a8abda8400b8b6ddd4b77cc3de92f19)
+  PASS  deposit.token()  (0xA91692059Aa24b9e6a438809Ef4e20E215ed752d)
+  PASS  deposit.signer() is the test signer  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  deposit.domainSeparator() is ethers’, for chain 11155111  (0x8ab735ba618617f1da6b5e32e637fbf94a0d1c5063d8425bd1b00f486b34d444)
+
+POINT 2 on chain
+  PASS  vault.digest() is the ledger’s digest  (0x5d6781220bd04bdb4e05658f2efbbb2957a7dade2e8385ddd8fa65d64ba4aa72)
+
+POINTS 3, 6 and 10 on chain -- what the deployed vault refuses
+  PASS  a permit to the zero address  (ZeroAddress)
+  PASS  a permit for zero  (ZeroAmount)
+  PASS  one base unit more than was signed  (WrongSigner)
+  PASS  another address than was signed  (WrongSigner)
+  PASS  the same permit signed for mainnet, chain id 1  (WrongSigner)
+  PASS  the same permit signed for the deposit contract  (WrongSigner)
+  PASS  a permit signed by the pause key  (WrongSigner)
+  PASS  a permit already past its deadline  (PermitExpired)
+  PASS  the high-s twin of the good signature  (ECDSAInvalidSignatureS)
+
+POINT 5 -- what both nodes say the vault holds, before the payment
+  PASS  the ledger asks two different nodes  (https://ethereum-sepolia-rpc.publicnode.com https://sepolia.drpc.org)
+  PASS  node 1: balanceOf(vault)  (26467541648250000000000000000000)
+  PASS  node 2: balanceOf(vault)  (26467541648250000000000000000000)
+
+POINTS 1 and 4 on chain -- the payment
+  withdraw, submitted by the deployer: (simulated)  gas 263063
+  PASS  Withdrawn names the wallet  (0x2c642d0c54e826c9df4B1854Dab80AEffd1080de)
+  PASS  Withdrawn names the amount  (40000000000123456789)
+  PASS  Withdrawn names the ledger’s id  (0x23da4821cf3001d5e7c0fdaa384268c4016400abc0348e8bdfb922d1ea07913f)
+  PASS  the wallet’s balance rose by exactly that  (40000000000123456789)
+  PASS  the same permit a second time  (PermitUsed)
+
+A WITHDRAWAL TO THE PERSON’S OWN WALLET (destination only: it signed nothing, and the deployer submits)
+  PASS  the permit names that wallet  (0x8083...Ba26)
+  PASS  its permit: tools/permit_check.py rebuilds the digest and recovers the signer  (OK   sepolia-p1: 0xc47d33c32ac4435f4fd65e8828f172d391352b80 ...)
+  withdraw to the person’s wallet: (simulated)  gas 263051
+  PASS  its balance rose by exactly the amount  (25000000000000000007)
+  PASS  (simulated): both nodes say used(id)  (true true)
+  (ledger: 72 steps replayed off-ship in 85 s)
+
+POINT 5 -- the ledger reads those answers
+  PASS  both nodes agree with the books, and the ledger journals w1-agrees
+
+POINT 4 -- done only on the chain’s word
+  PASS  ledger refuses: an operator saying "paid"  ("goes final only on the chain's answer")
+  PASS  ledger refuses: giving the money back while the permit is live  ("nothing expires early")
+  PASS  one node’s early "no" with the other’s final "yes": it says the nodes disagreed
+  PASS  and nothing is booked out  (0)
+  PASS  nor on one node’s answer alone  (0)
+  PASS  both final answers agree: exactly the amount is booked out  (40000000000123456789)
+  PASS  journalled as %withdraw-confirm
+
+THE DEPOSIT ROAD (the ledger’s permit, the deployer’s own tokens)
+  PASS  ledger takes: deposit request
+  PASS  the deposit digest is ethers’  (0x8a32c9007f2cfedced004a950d492a88ae8981fead90a0f5e8969cd5da8867ca)
+  PASS  verifyTypedData recovers the signer  (0xC47d33c32AC4435F4Fd65E8828F172d391352b80)
+  PASS  a stranger spending the deployer’s deposit permit  (NotTheDepositor)
+  PASS  the withdrawal permit shown to the deposit contract  (WrongSigner)
+  PASS  one unit more than was signed  (WrongSigner)
+  approve: (simulated)  gas 128287
+  deposit: (simulated)  gas 264527
+  PASS  confirms(id) just after: 1
+  PASS  the same deposit permit twice  (PermitUsed)
+  (ledger: 86 steps replayed off-ship in 94 s)
+  PASS  at depth 1 the ledger credits nothing  (6121999999999876543211)
+  PASS  at depth 15 it credits exactly the deposit  (6128999999999876543214)
+
+POINT 5 -- a mismatch freezes (both nodes truly say this wallet holds less than the books)
+  PASS  the notice for Mike is filed
+  PASS  the ledger is frozen on I2 solvency
+  PASS  ledger refuses: a withdrawal while frozen  ("ledger is halted")
+  PASS  ledger refuses: resuming while it cannot cover what it owes  ("cannot resume")
+
+95 passed, 0 failed -- ALL PASS (REHEARSAL: nothing was sent to the chain)

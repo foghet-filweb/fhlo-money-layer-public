@@ -1,0 +1,32 @@
+Audit of reserve-auction with the tight guard merged, 26 December 2026, tools/audit-run.sh, 07:49 to 08:25 UTC
+
+Code: commit bdf3437 (merge 92ef555; after it only notes, a proof record and two scanning tools changed, no Hoon).
+One fresh fake ~zod, shut down with |exit. The two nodes on 8731 and 8732 were stand-ins that answer every question
+with one fixed word. No real chain, key or ship was used. First run; nothing was rerun.
+Lowest memory the guard printed is in the log on the server, /path/to/handoffs/reserve-audit-20261226/audit-run-1.log.
+
+---------- SUMMARY ----------
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

@@ -1,0 +1,96 @@
+CAPS, REFUSAL NOTICES AND THE WALLET SWITCH -- proved on a fake ~zod
+14 December 2026.  Branch kernel-split.  Fake ships only; no live ship
+was touched, and no key left the server.
+
+WHAT WAS ASKED (Mike, 14 December 2026)
+  1  One airdrop claim per ship, ever, on demand.  No ledger-wide daily
+     or lifetime total may turn a ship away from its own share, however
+     many claim at once.  Keep the 6,162 per-permit size.
+  2  A ship that is not admitted hears WHY, in words it can read.
+  3  The tile text warns that a wallet is needed.
+  4  The wallet requirement is OFF in test and ON in the go-live build,
+     where a ship with no linked wallet is refused with that notice.
+
+1. CAPS -- nothing had to be removed
+  ++caps-why is called from exactly one place, app/fhlo-escrow.hoon:1160,
+  inside %withdraw-request.  It appears nowhere else in app/.  The three
+  caps it reads are PER-SHIP WITHDRAWAL caps, not ledger totals:
+    cap-permit  the largest single withdrawal permit
+    cap-day     what one ship may withdraw inside a rolling day
+    cap-life    what one ship may withdraw in all
+  %claim-airdrop (app/fhlo-escrow.hoon:889) consults no cap of any kind:
+  its only refusals are the clan check and used-key (one claim per point).
+  app/fhlo-airdrop.hoon and lib/fhlo-airdrop.hoon hold no limit, cap or
+  rate logic at all.  ++pool-gen is 6,162 FHLO x 2^32 -- a whole share
+  for every point Azimuth can ever hold.  So there was no ledger-wide
+  total to remove: there never was one.
+  WHAT cap-permit NOW LIMITS: the size of ONE withdrawal permit, set in
+  the go-live build to lot-amt = 6,162 FHLO.  That is exactly one airdrop
+  share, so a ship can withdraw its entire claim in a single permit; a
+  ship holding more (grants, winnings) withdraws across several permits,
+  6,162 at a time, under cap-day and cap-life.
+  PROVED  escrow-proof check 28 "one claim per point, on demand: twelve
+  at once, and no second claim": twelve points claim in the same event
+  and all twelve are paid 6,162; a second claim from a point already paid
+  is refused; a thirteenth point still gets its share afterwards.
+  PROVED  three unit arms show one permit may carry a whole 6,162 share.
+
+2. REFUSAL NOTICES -- five reasons, one sentence each
+  ++admit-why (lib/fhlo-escrow.hoon) is the single place the reasons are
+  written, and both the poke refusal and the scry read it, so a ship is
+  never told one thing and refused for another.
+    comet      not a registered Azimuth point; what a comet may do instead
+    moon       no airdrop; a moon plays and withdraws under a grant
+    L2 point   its 6,162 are RESERVED, not gone; bring the point to L1
+    claimed    already claimed; one claim for each point
+    no wallet  no wallet is linked; %link one, and why a move needs it
+  Read at  /x/admit/claim/[ship]  and  /x/admit/app/[ship].
+  PROVED  escrow-proof check 29 reads all five out of the scry on fake
+  ships and checks the %move-in refusal is the very same sentence.
+  PROVED  15 unit arms over ++admit-why, one per reason.
+
+3. TILE TEXT  (core-repo, branch play-grant-6162, desk.docket-0 info+)
+  "FHLO needs a wallet: link an Ethereum wallet to your ship before you
+   enter a game with FHLO or withdraw any, because both move on your own
+   signature.  Claiming your 6,162 share needs no wallet at all."
+  NOTE, and it differs from the brief's wording: CLAIMING NEEDS NO WALLET.
+  %claim-airdrop asks for no wallet and never has.  Telling ships a wallet
+  is needed to claim would turn them away from a share that is already
+  theirs, so the warning says what the kernel actually does.
+
+4. THE WALLET SWITCH, PROVED BOTH WAYS
+  ++fresh sets  move-sig ?!(sb)  -- off in a test ledger, on in go-live.
+  go-live-proof reads ++go-live itself, so it cannot drift from the build.
+    TEST BUILD     build test, sandbox %.y, brake ~s0, clock ~s0
+                   PASS  a ship with no linked wallet is let in
+                   (and %move-in from that ship succeeds)
+    GO-LIVE BUILD  build GO-LIVE, sandbox %.n, brake ~h6, clock ~h1
+                   PASS  a ship with no linked wallet is refused, and
+                   told why: /x/admit/app/[ship] carries "No wallet is
+                   linked" and "%link", and %move-in is refused
+  The go-live run needed a ledger born under the go-live build.  |uninstall
+  and |install only BUMP a live agent (on-load, old state), so the state
+  was wiped with |nuke %fhlo-escrow -- its y/N prompt driven by sending
+  "y" and Enter straight to the tmux pane, which the rig's dojo helper
+  cannot do -- and the agent revived with |rein %fhlo [& %fhlo-escrow].
+  That is the answer to a question left open on 14 December: a fresh
+  on-init CAN be forced on a running fake ship.
+
+RUNS (fake ~zod, pier /tmp/money-fakes/zod, lock held throughout)
+  -test /=fhlo=/tests ~          ok=%.y   182 arms (131 escrow, 22
+                                 auction, 29 airdrop)
+  -fhlo!escrow-proof             ALL PASS  29 checks
+  -fhlo!go-live-proof  test      ALL PASS  3 checks
+  -fhlo!go-live-proof  GO-LIVE   ALL PASS  3 checks
+  guard                          3,025 MB available (floor 1,000),
+                                 swap +370 MB of 500
+
+ONE EXPECTATION CORRECTED, NOT ONE KERNEL BUG
+  Check 29 first FAILED at "a moon is barred from claiming but never from
+  playing": with move-sig on, the moon had no linked wallet and was
+  refused -- correctly.  The check now proves the moon hears the same
+  no-wallet sentence as anyone else while the signature is asked for, and
+  is admitted once it is not.  The kernel was right; the test was wrong.
+
+STILL RUNNING, BY INSTRUCTION
+  The two fake RPC nodes on 127.0.0.1:8731 and :8732 were left alone.

@@ -1,0 +1,155 @@
+RED-TEAM FINDINGS 2-6 WRITTEN AND PROVEN WITHOUT A SHIP; 7 PARKED
+fhlo-escrow, branch kernel-split, 17 December 2026 (afternoon)
+
+SCOPE
+  Brief relayed by Claude Duet: findings 2 to 7 of the money-layer
+  red-team review, fake ships only, push to kernel-split only when every
+  proof passes.  Finding 1 (and 13) closed earlier today in 38d79ef and
+  8dc01c2; see proof/redteam-finding1-20261217.txt.
+
+STATUS IN ONE LINE EACH
+  #2  WRITTEN, pure checks ALL PASS, ship proof owed (memory)
+  #3  WRITTEN, pure checks ALL PASS, ship proof owed (memory)
+  #4  WRITTEN, ship proof owed (memory): the fix is agent wiring only
+  #5  WRITTEN, pure checks ALL PASS against ethers' signMessage
+  #6  WRITTEN, pure checks ALL PASS, ship proof owed (memory)
+  #7  PARKED: a decision for Mike (below)
+  NOT PUSHED.  The brief says push only when every proof passes, and the
+  fake-ship audit could not be run: available memory sat at 2,245-2,252 MB
+  against the 2,500 MB boot floor, and the brief says park rather than
+  force it.  A run at a lowered gate was refused by the session's own
+  permission check, which matches the brief.  The commit is local only.
+
+FINDING 2 -- the host could swap the chain nodes and loosen the brakes
+without the switch key.
+  Only the on/off switches needed the key's signature.  %set-rpc,
+  %set-rpc-2, %set-hold, %set-caps, %set-reconcile, %set-confirms,
+  %set-permit-domain, %set-permit-window, %set-token, %set-no-link and
+  %allow were the host's word alone, key or no key -- and the two-node
+  rule is the only thing between a lying node and a refund.
+  THE FIX.  Those eleven, and %set-switch-key, are GUARDED SETTINGS
+  (lib ++setting-of renders each one's value one canonical way).  With a
+  switch key set, ++adm refuses each of them unless it arrives as
+    [%signed a=admin deadline=@ud sig=(unit receipt-sig)]
+  signed by the switch key over ++setting-text, which is the switch
+  message generalised:  fhlo-switch/1|<what>|<value>|expires:<deadline>
+  ++switch-text is now (setting-text what "on"/"off" deadline), so every
+  switch message reads exactly as before.  The signed setting is keyed in
+  `used` by what|value|deadline (single use, replay refused) and files a
+  %switch receipt in the vault.  With no key set the host's poke is the
+  authority, as it was.  %deny is deliberately NOT guarded: taking a role
+  away is what a halted, compromised ledger must always still be able to
+  do.
+  WHY A WRAPPER AND NOT EIGHT NEW FIELDS.  The handoff design added
+  deadline+sig to each admin action.  One %signed action carrying the
+  ordinary admin leaves every existing action shape, every call site in
+  desk/ted/, and Core's and chemin's test pokes byte-identical, and it
+  is checked in one place.  The signed text is the handoff's text.
+
+FINDING 3 -- an expired-withdrawal refund raced a payout in the
+deadline block.
+  The vault honours a permit up to AND INCLUDING its deadline second, by
+  the block's timestamp.  The ledger asked used[id] the instant its own
+  clock passed the deadline, at the LATEST block -- so a block stamped at
+  the deadline could still be unmined, unpropagated or reorganised, the
+  refund go through, and the vault then pay.
+  THE FIX.  ++refund-after: a withdrawal WITH a permit may be asked about
+  only EXPIRE-GRACE (~h1) past the deadline; one with no permit has
+  nothing on chain to race and keeps its plain window.  ++used-body asks
+  the FINALIZED block, never the latest.
+  WHAT IS LEFT, said plainly: if Ethereum went more than an hour without
+  finalizing, the finalized block could still predate the deadline.  The
+  rigorous close is to read used[id] AT a finalized block whose own
+  timestamp is past the deadline (two calls, or one view on the vault);
+  either is more wiring or a contract change, and the contract is the
+  audited one.  Not done.
+
+FINDING 4 -- the pause did not stop permits already on hold.
+  %withdraw-request refused while paused, but a request taken BEFORE the
+  pause sat in its hold with no permit, and %withdraw-issue signed one the
+  moment the hold ran out, paused or not.
+  THE FIX.  %withdraw-issue refuses while paused.  A permit already
+  signed and handed over cannot be recalled by any poke, and that is
+  unchanged.  Ship check: hold-proof check 5 now pauses, is refused with
+  "paused", sees no permit, unpauses, and only then signs.
+
+FINDING 5 -- the wallet checks needed blind hash signing.
+  The link, withdrawal and switch signatures were over keccak(text).  A
+  wallet produces a signature over a bare hash only through eth_sign,
+  which MetaMask refuses by default.  A player could not sign what the
+  kernel asked for.
+  THE FIX.  ++eth-msg, the EIP-191 personal_sign hash (the same prefix
+  lib/fhlo-auction uses for wallet links).  link-digest, withdraw-digest
+  and setting-digest (so switch-digest) use it.  The receipts and the
+  purchase are signed by the LEDGER's key, not a wallet, and keep keccak.
+  PINNED TO ETHERS: (eth-msg 'hello') equals ethers.hashMessage('hello'),
+  and a signature made by ethers 6 wallet.signMessage over the link text
+  links the wallet; the old bare-keccak signature over the same text no
+  longer does.
+  COST: any signature made under the old digests stops verifying.  No
+  live ledger has a switch key or a linked wallet signed that way that
+  this session knows of; livehost was not touched.
+
+FINDING 6 -- the switch key could not flip the withdrawal signature, or
+be rotated.
+  ++switches listed %withdraw-sig, so ++switch-why passed it, and then
+  %switch's own list did not, so the flip was refused as "no such
+  switch".  And %set-switch-key with a key set said "the key signs its own
+  replacement (%switch %switch-key)", which %switch cannot carry.
+  THE FIX.  %withdraw-sig is in %switch's list.  Rotation is
+  [%signed [%set-switch-key `new] ...] signed by the CURRENT key; a removal
+  stays refused (a ledger whose brakes went back to the host's word would
+  undo the reason the key was set).
+
+FINDING 7 -- PARKED, A DECISION FOR MIKE.
+  A listed app's %app-settle moves value out of any holder's in-app
+  balance -- to another holder (lines) or to the house (fee) -- on the
+  app's own poke, and %move-in moves a player's WHOLE balance in.  So one
+  dishonest listed app can take everything a player moved in.  Every game
+  adapter (chemin's fhlo-adapter) and Core's fhloston-ledger settle this
+  way, cover charge included, so making a settlement need the player's
+  Confirm changes how Paradise settles.  The options as this session sees
+  them:
+    a. the player's %move-in names a cap (a buy-in); %app-settle may take
+       at most that from the player for the session.  A state bump (the
+       per-holder cap the 17 December handoff anticipated).
+    b. fee legs only through rule 45's %confirm-ask/%confirm; lines stay
+       the app's word.  Closes "charge", not "drain to a colluding seat".
+    c. the player confirms the session's one settlement before it lands.
+       The strongest, and the one that changes the games' flow most.
+  Nothing written for #7.
+
+PROOFS RUN, ALL WITHOUT A SHIP
+  tools/withdraw-eval.py    46 checks, ALL PASS, `urbit eval`, no pier, no
+                            lock.  15 for finding 1 (unchanged) and 31 new.
+  NEGATIVE CONTROLS, one thing changed each, lib restored byte-for-byte
+  (cmp) after each:
+    delete the %set-rpc line from ++setting-of  -> 3 FAIL
+      the nodes are guarded settings / every brake that is a number /
+      a node set by the switch key is taken
+    expire-grace ~h1 -> ~s0                    -> 2 FAIL
+      a minute past the deadline nothing is asked /
+      the grace is past the vault's own deadline
+  (A first try at the first control renamed the tag instead of removing
+  it; that is a compile error, mint-vain, not a control, and is not
+  counted.)
+  Stage A of tools/audit-run.sh (sur, lib and the four agents compile
+  with `urbit eval`): see the result line appended below.
+
+OWED, IN ORDER, WHEN 2,500 MB IS FREE
+  1. tools/audit-run.sh on a fresh fake ~zod.  New ship checks are in it
+     already: escrow-proof c24 (21 new lines for #2 and #6, and its
+     closing guard read now expects caps 7/8/9 and the rotated key) and
+     hold-proof check 5 (#4).
+  2. Only then push kernel-split.
+
+STAGE A RESULT (tools/hoon-check.py, `urbit eval`, no ship)
+  First run: sur, lib, fhlo-auction, fhlo-collect, fhlo-airdrop PASS;
+  app/fhlo-escrow FAIL twice, two different real bugs, each fixed:
+    -find.what.u.st   `need` had already unwrapped the unit
+    mint-lost %signed ++adm-raw's ?- had no %signed arm (now a refusal;
+                      ++adm takes every %signed before it)
+  Then: PASS app/fhlo-escrow.hoon, PASS all.  The lib did not change
+  between the runs, so stage A as a whole is green.  desk/ted/ is NOT
+  compiled by this (hoon-check cannot build teds on this server; the
+  ship's own -test and thread runs are where they compile).

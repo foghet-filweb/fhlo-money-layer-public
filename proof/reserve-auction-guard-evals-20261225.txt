@@ -1,0 +1,349 @@
+reserve-auction with the tight guard merged, 25 December 2026 (Pacific), code of commit 92ef555, off-ship
+== compile
+PASS  sur/fhlo-escrow.hoon
+      'compiled'
+PASS  lib/fhlo-escrow.hoon
+      'compiled'
+PASS  app/fhlo-escrow.hoon
+      'compiled'
+PASS  app/fhlo-auction.hoon
+      'compiled'
+PASS  app/fhlo-collect.hoon
+      'compiled'
+PASS  app/fhlo-airdrop.hoon
+      'compiled'
+PASS  all
+== withdraw-eval
+PASS  a withdrawal signed for the pinned wallet is taken
+PASS  the same signature does NOT authorize another wallet
+PASS  the refusal names the destination it pays
+PASS  the destination is inside the signed digest
+PASS  and inside the signed words a person reads
+PASS  no wallet pinned is no withdrawal
+PASS  another amount is not authorized
+PASS  another id is not authorized
+PASS  an expired authorization is refused
+PASS  and a request with no signature at all
+PASS  with the requirement off nothing is asked for
+PASS  with nothing open a wallet may be activated
+PASS  with one open it may not
+PASS  and the refusal names the way out
+PASS  the notice names the cancel poke
+PASS  the nodes are guarded settings
+PASS  and so is every brake that is a number
+PASS  %deny is not: taking a role away stays the host's
+PASS  nor is a switch flip, which has its own message
+PASS  a node set by the switch key is taken
+PASS  an unsigned node is refused
+PASS  a node signed by another key is refused
+PASS  a signature for one node does not set another
+PASS  nor one setting another
+PASS  a signed hold of a day does not shorten it to a second
+PASS  a signed hold of a day sets a day
+PASS  caps are signed as written
+PASS  a role grant is signed with the roles in full
+PASS  an expired setting is refused
+PASS  with no key set nothing is signed
+PASS  a switch message is byte for byte what it was
+PASS  the switch key signs its own successor
+PASS  and the successor cannot sign itself in
+PASS  the withdrawal signature is a switch the key signs
+PASS  a minute past the deadline nothing is asked
+PASS  past the grace it is
+PASS  the grace is past the vault's own deadline
+PASS  with no permit there is nothing on chain to race
+PASS  the chain is asked at its finalized block
+PASS  and never at its latest
+PASS  eth-msg is ethers' hashMessage
+PASS  the throwaway key is the wallet ethers says
+PASS  a wallet's own Sign message links it
+PASS  the bare keccak a wallet cannot sign does not
+PASS  the withdrawal is the same hash
+PASS  and so is a setting
+PASS  a move in names a cap
+PASS  a hand inside the cap settles
+PASS  a hand past it does not
+PASS  nor does the fee that tips it over
+PASS  the refusal names the player and the cap
+PASS  two hands add up
+PASS  and the cap is exact
+PASS  winnings may be lost again
+PASS  but no further
+PASS  the order of lines cannot matter
+PASS  a holder who never moved in has a cap of 0
+PASS  the house can pay back only what it was paid
+PASS  a cap in one app is not a cap in another
+PASS  a second move in adds, never lowers
+PASS  moving out ends the session
+PASS  moving between carries what was left, no more
+PASS  and leaves nothing behind
+PASS  open withdrawals of one ship add up
+PASS  another ship's do not count
+PASS  the old reading took a request past the cap
+PASS  counting the open ones refuses it
+PASS  and the cap is still exact
+PASS  sandbox, no contract: paid at once, as before
+PASS  live, no contract: refused, never paid on the relay's word
+PASS  contract set: ASK the nodes, even in a sandbox
+PASS  contract set, live: ask
+PASS  contract set, no second node: refused
+PASS  an ask already in flight: refused
+PASS  a stale ask may be sent again
+PASS  the call is collected(uint256) on auction 7
+PASS  only exactly 1 is collected
+PASS  a denied agent is kicked off its app
+PASS  the agent still listed is not
+PASS  an agent of another app is kicked off this one
+PASS  this ship may always listen
+PASS  a ship's own notices are not an app's
+ALL PASS
+== top-up-eval
+PASS  finding 12: the re-deposit domain is its own name, as ethers computes it
+PASS    and a deposit digest is what a wallet signs for FhloDeposit
+PASS    and no longer the digest under the vault's name
+PASS    the vault's own digest is unchanged
+PASS  finding 18: the TopUp typehash
+PASS    the top-up domain, as ethers computes it
+PASS    a top-up digest is what a wallet signs for FhloTopUp
+PASS    a top-up digest is never a deposit digest, same fields
+PASS    a signed top-up permit recovers to the signer
+PASS    and names the wallet, the amount and keccak of the id
+PASS  top-up-why: off signs nothing
+PASS    on, a wallet linked to that ship: signed
+PASS    a wallet linked to no ship: refused
+PASS    another ship's wallet: refused
+PASS    zero amount: refused
+PASS    the zero wallet: refused
+PASS    no chain id: refused
+PASS    no top-up contract: refused
+PASS  the old word: a sandbox with no top-up contract only
+PASS    a sandbox WITH a top-up contract refuses it
+PASS    a live ledger refuses it, contract or none
+PASS  contracts-why: three addresses, fine
+PASS    unset ones never clash
+PASS    re-deposit = vault: refused
+PASS    top-up = vault: refused
+PASS    top-up = re-deposit: refused
+PASS  both new contract settings are guarded (switch-key signed)
+PASS  the verdict is the re-deposit's: 12 deep credits
+PASS    11 waits, 0 waits, no answer is nothing
+PASS  rule 28: only kind %top-up mints, so the credit's kind may
+PASS    and a %top-up-request could not
+PASS  the new actions are role actions, not own-pokes
+ALL PASS
+== confirm-eval
+PASS  the panel says whose it is
+PASS  and that the app cannot press it
+PASS  it names the poke the ship must send
+PASS  it says doing nothing moves nothing
+PASS  a clean request opens a panel
+PASS  an app with no listed agent is refused
+PASS  a confirm for nothing is refused
+PASS  a nonce-less request is refused
+PASS  an id-less request is refused
+PASS  paying yourself is refused
+PASS  a moon may be asked to pay
+PASS  a moon may not be the vendor
+PASS  a standing allowance is refused
+PASS  and told it is a reserved slot
+PASS  the slot is empty in an ordinary request
+PASS  a nonce asked once is never asked again
+PASS  the refusal says a nonce is good once
+PASS  a charge already paid cannot be asked again
+PASS  a panel cannot be confirmed twice
+PASS  a request that expires now cannot be opened
+PASS  nor one that expired long ago
+PASS  an expired panel refuses the confirm
+PASS  and says so, and that nothing moved
+PASS  the last second of a panel still counts
+PASS  the paying ship's own poke is accepted
+PASS  the vendor cannot confirm the purchase
+PASS  the app that asked cannot confirm it either
+PASS  nor the host ship
+PASS  the refusal names the ship that must send it
+PASS  a nonce with no panel confirms nothing
+PASS  the vendor's signature is accepted
+PASS  an unsigned confirm is refused
+PASS  a signature for another amount is refused
+PASS  a signature for another id is refused
+PASS  a leg the payer covers applies
+PASS  the payer is debited exactly
+PASS  the vendor is credited exactly
+PASS  and not one chip is made or lost
+PASS  a leg the payer cannot cover moves NOTHING
+PASS  a short SECOND leg undoes the first
+PASS  and a short FIRST leg stops the second
+PASS  the receipt proves itself
+PASS  it is signed by the ledger's key
+PASS  its kind is the confirm
+PASS  it names the app
+PASS  and the app's own id
+PASS  it carries the legs that moved
+PASS  a receipt with the legs changed does not prove itself
+PASS  nor one signed by another key
+PASS  a panel that has expired is pruned
+PASS  one that dies this very second is kept (expiry is inclusive)
+PASS  a live panel is kept untouched
+PASS  once every panel has expired, none is left
+PASS  a request may expire 30 minutes after it is asked
+PASS  but not one second later: every code carries a SHORT expiry
+PASS  and is told the limit
+PASS  a used code is still kept the second before it expires
+PASS  and on its last second (inclusive)
+PASS  so a REPLAY inside its window is refused as used
+PASS    ...and on the window's last second
+PASS  past its expiry the used code is DROPPED
+PASS  only the expired codes go; a live one stays
+PASS  and the list empties once every code has expired
+PASS  an EXPIRED code is refused even though it is no longer listed
+PASS    ...and told it has expired
+PASS    ...a day later too
+PASS  an expired panel cannot be confirmed either
+ALL PASS
+== grant-eval
+PASS  a planet's own grant to its own moon goes past the allow-list
+PASS  another planet cannot send it for that planet
+PASS  nor can the moon it would pay
+PASS  nor an agent without the role (it still needs %grant)
+PASS  a planet cannot grant out of another planet's balance
+PASS  the three older own-pokes are unchanged: %move-in
+PASS    %withdraw-cancel
+PASS    %confirm
+PASS  a role action stays a role action: %transfer
+PASS    %top-up
+PASS  each planet its own id space: two planets, two keys
+PASS    the key names the planet, path-safe ('.')
+PASS    a planet's used id blocks that planet
+PASS    and NOT another planet
+PASS    nor another id of the same planet
+PASS    a pre-change bare id blocks every planet (no replay)
+PASS    another kind's key with the same text is not a grant
+PASS    an empty ledger has used nothing
+ALL PASS
+== auction-eval
+PASS  a ship the list does not hold may bid
+PASS  a listed ship is refused
+PASS  the refusal is Mike's words, exactly
+PASS  ++barred-text is those same words
+PASS  the words do not name the auction
+PASS  nor any auction number at all
+PASS  nor the list, nor its size
+PASS  an unlisted ship may link a free wallet
+PASS  an unlisted ship may link a wallet of an unlisted ship's
+PASS  a listed ship may not link again
+PASS  nor take another ship's wallet
+PASS  no ship may take a listed ship's wallet
+PASS  and those words name no auction either
+PASS  a tie goes to the HIGHER Azimuth point number
+PASS  and the order it was bid in does not matter
+PASS  a tie under the reserve is still no sale
+PASS  one lot is 6,162 tokens
+PASS  0.05 a token x 6,162 is the reserve itself
+PASS  which is 308.100.000 base units
+PASS  1 USDC a token is 6,162 USDC
+PASS  a tenth of a cent is 6.162 USDC
+PASS  nothing typed is nothing owed
+PASS  the ceiling grows with the price
+PASS  base units print as USDC
+PASS  and pad to six places
+PASS  a bare unit is 0.000001
+PASS  nothing is 0.000000
+PASS  a whole dollar is 1.000000
+PASS  6,162 dollars print plain
+PASS  the sentence the form prints
+PASS  it says the most you could pay
+PASS  and that the winner pays the second-highest bid
+ALL PASS
+== auto-sign-eval
+PASS  setup: roles
+PASS  setup: domain
+PASS  setup: signer
+PASS  setup: hold
+PASS  setup: links unsigned
+PASS  setup: one key
+PASS  setup: claim p1
+PASS  setup: link p1
+PASS  setup: claim p2
+PASS  setup: link p2
+PASS  a holder asks for its own withdrawal, with no role
+PASS  and no other ship may ask for it
+PASS  one timer is set, for the moment the hold runs out
+PASS  a later request sets no second timer
+PASS  no permit inside the hold
+PASS  a wake before the time does nothing
+PASS  a ship without the role halts nothing, even its own
+PASS  an unknown id is refused
+PASS  a person halts one
+PASS  its ship gets one message, with the reason
+PASS  a second halt is refused
+PASS  and sends no second message
+PASS  at 24 hours the permit is signed with no poke
+PASS  and the one asked an hour later still waits
+PASS  the timer moves to the next one
+PASS  a signed permit cannot be halted
+PASS  nor signed twice
+PASS  the second is signed at its own time
+PASS  with only a halted one left, no timer runs
+PASS  a halted one is not signed after its hold
+PASS  nor by hand
+PASS  nor made final
+PASS  a ship without the role releases nothing
+PASS  a person releases it
+PASS  a released one already due is signed at once
+PASS  and its permit is there
+PASS  releasing what is not halted is refused
+PASS  a batch halt with nothing waiting is refused
+PASS  a named batch is all or none
+PASS  so nothing was halted
+PASS  a batch halt takes every waiting one
+PASS  one message to each ship
+PASS  naming both of the ship's
+PASS  none of them is signed
+PASS  the holder cancels a halted one after its hold
+PASS  and has the balance back
+PASS  a signed one cannot be cancelled
+PASS  a batch release
+PASS  what is overdue is asked for at once
+PASS  nothing is signed while paused
+PASS  and no timer runs
+PASS  lifting the pause starts it again
+PASS  one wake signs everything due
+PASS  for both ships
+PASS  nothing is left waiting
+PASS  a settlement between ships is refused
+PASS  a state saved before this change loads
+PASS  its waiting withdrawal gets a timer
+PASS  and its permit when the hold ends
+ALL PASS
+== reconcile-eval
+-- 1. a permit in use
+PASS  two permits out, neither used: W1 is whole and agrees
+PASS  one is used: W1 is low by exactly that, no freeze, and it counts as agreement
+PASS  both are used: low by both, no freeze
+PASS  the ledger still signs, and still agrees
+PASS  the same six days in
+PASS  window over, not booked yet, both nodes say paid: no freeze
+PASS  booked out: the ledger's figure for W1 comes down by the two
+PASS  and the next check agrees with no permit left
+PASS  a used permit excuses nothing once it is booked
+-- 2. a permit nobody used
+PASS  it expires and its amount is in W1: no freeze
+PASS  it expires, goes back to the holder, and W1 lacks it: FROZEN
+PASS  the same before anybody closes the withdrawal: FROZEN
+-- 3. a gap beyond the permits
+PASS  one token more than the used permit: FROZEN
+PASS  one token less than an unused permit: FROZEN
+PASS  part of an unused permit: FROZEN
+-- 4. a permit the ledger never signed
+PASS  no permit on the books: FROZEN
+PASS  the same size as one of ours that is live and unused: FROZEN at once
+PASS  beside one of ours that was used: FROZEN
+-- 5. nodes that cannot settle it
+PASS  the nodes disagree: nothing decided, no agreement
+PASS  one node is down: the same
+PASS  both answer at the next check: it agrees
+PASS  a real gap with a node down: not decided yet
+PASS  and FROZEN at the next check
+-- 6. tokens in and out at once
+PASS  ten sent in and ten paid out: both are on the books
+ALL PASS

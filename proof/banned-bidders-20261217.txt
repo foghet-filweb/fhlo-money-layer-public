@@ -1,0 +1,169 @@
+THE BANNED-BIDDER LIST, AND WHAT THE BID FORM SHOWS AS THE BIDDER TYPES
+17 December 2026.  fhlo-escrow, branch kernel-split only.  Fake ships only;
+no live ship, no chain, no key, no poker repo, no ~sampel-binzod, no ~binzod.
+
+WHAT WAS ASKED (Mike, 17 December 2026)
+  "The app reads the ship's name at bid, then looks-up, then accepts or
+  prints a refusal."  A private banned-bidder list in the auction: a winner
+  who does not pay is added (his 12 December rule: permanent loss of bidding
+  rights).  At bid time the bidder's @p is checked against the list; if it
+  is listed, refuse and return "This ship can't bid. It won an earlier lot
+  and didn't pay."  Ships are never shown the list.  Also a read the live
+  bid form can use to show, as the bidder types, price per token x 6,162 =
+  "the most you could pay" in USDC (the winner pays the second-highest bid).
+
+1. MOST OF THE LIST WAS ALREADY THERE, AND THAT IS THE STARTING POINT
+  state-3 has carried `bars=(map ship @ud)` -- ship -> the auction it won and
+  did not pay for -- since the locked-bid work of 12 December, ++result
+  writes to it the moment %fhlo-collect answers %default, and no arm in the
+  agent takes a ship off it (%clear-bar was DELETED on 12 December rather
+  than left to be found).  ++eligible already read it and ++bid already
+  called ++eligible.  So this job is not a new mechanism: it is the lookup
+  made explicit and testable, the refusal put into Mike's words, the order
+  fixed, and the privacy written down and checked.
+
+2. WHAT CHANGED, EXACTLY
+  lib  ++barred-text is the refusal, the one place it is written:
+         "This ship can't bid. It won an earlier lot and didn't pay."
+       ++bar-why takes what the list holds for this ship -- `(unit @ud)`,
+       the auction it did not pay for -- and answers ~ (accept) or that
+       tape.  Pure, so it is judged with no ship at all (section 4).
+  app  ++eligible READS THE LIST FIRST, before the rank and class tests:
+       a listed ship is refused whatever else it is, the lookup is a map
+       read on our own state (no chain read, no scry, no network), and the
+       answer is ++bar-why's, so the words are not written twice.
+       The ORDER matters for money: the bar is permanent and the class
+       tests are not, so a barred ship must never be told "you are on L2"
+       and left thinking a sponsor change would let it bid.
+  app  ++view-most and the two new reads (section 3).
+  sur  +$ most-view; the `bars` field carries the privacy rule in the state
+       it lives in, and the view block says none of the views holds a bid.
+
+  WHAT THE BIDDER IS TOLD, AND WHAT IT IS NOT.  The refusal names no auction
+  number, no other ship, and nothing about the list -- compare the old text,
+  "~ship won auction 3 and did not pay: barred for ever", which published a
+  lot number to whoever asked.  A refusal CRASHES the poke (++refuse), so
+  the bidder's own ship gets it as a nack with the reason: that is the
+  "prints a refusal" half, and it reaches the bidder without the list ever
+  being sent anywhere.
+  THE LIST ITSELF IS THE HOST'S.  /x/bars is answered by gall's +on-peek,
+  which serves our own ship alone; no view carries the map, ++publish sends
+  only /open (no bars) and /me/<ship> to that ship itself, and on-watch
+  refuses /me/<other>.  The ONE thing a ship can learn is the one sentence
+  above, about itself.
+
+3. THE LIVE BID FORM'S READ
+  One reserve lot is 6,162 FHLO (rule 17), so a price PER TOKEN is a bid for
+  the whole lot, and per x 6,162 is the ceiling.  That is not a new number:
+  ++reserve-price, 308.100.000, IS 0.05 a token x 6,162, and the new arm
+  reproduces it from the price (a check below).
+    ++most-to-pay per        per x 6,162, tUSD base units, 6 dp
+    ++usd-text a             base units as USDC text: 308.100.000 ->
+                             "308.100000" (plain digits: a form prints
+                             these, not the dojo, so no dot grouping)
+    ++most-text per          "0.050000 x 6,162 = 308.100000 USDC, the most
+                             you could pay (the winner pays the second-
+                             highest bid)."
+    /x/most/<per>            most-view: the price typed, 6,162, the
+                             ceiling, the reserve, whether the ceiling is
+                             BELOW the reserve (a bid there sells nothing,
+                             so no lock is worth placing) and the sentence
+    /x/text/most/<per>       the sentence alone, for click and for a shell
+  `per` is base units: 0.05 USDC a token is 50.000.  A form takes what the
+  bidder types, multiplies by a million, and reads this path on every
+  keystroke; the read holds no bid, names no ship and changes nothing.
+  IT IS A CEILING AND NOT A PRICE, and the sentence says so, because the
+  auction is Vickrey: the winner pays the SECOND-highest bid and the
+  difference comes back with its lock.
+
+4. PROVED WITH NO SHIP AT ALL: tools/auction-eval.py (NEW)
+  Every rule here that needs no chain, key or network is a pure arm, so it
+  can be judged with `urbit eval` and no pier -- the precedent is
+  blackjack's tools/bj-upgrade-eval.py.  The tool reuses hoon-check.py's own
+  builder (one implementation of it), slaps 23 named checks against the
+  built lib and prints PASS or FAIL for each.
+
+    python3 -I tools/auction-eval.py            ALL PASS, 23 checks
+      the list: not held -> may bid; held -> refused; the refusal is Mike's
+      words exactly; ++barred-text is those words; `1 and `99 give the SAME
+      answer (the number is not in it); no digit, no "list", no "ban"
+      the form: 6,162 tokens a lot; 0.05 x 6,162 = reserve-price =
+      308.100.000; 1 USDC -> 6,162 USDC; 0 -> 0; the ceiling rises with the
+      price; six-place USDC text in five shapes; the sentence, and that it
+      says "the most you could pay" and "second-highest bid"
+    NEGATIVE CONTROL, one thing changed: ++lot-tokens 6.162 -> 6.163 in the
+    lib turns 7 lines FAIL; put back, ALL PASS again.  The probe can fail.
+
+  It needs under 100 MB and does NOT take the server-wide fake-ship lock,
+  so it runs while another repo's rig holds it.  It judges the ARMS, not the
+  agent that calls them: it is not a substitute for the ship runs.
+
+  python3 -I tools/hoon-check.py on sur, lib and app/fhlo-auction: PASS all.
+
+5. WHAT A SHIP CANNOT BE SHOWN, AND WHY (read this before trying)
+  THE WHOLE LOOP -- default -> bar -> a bid refused -- CANNOT BE RUN ON A
+  FAKE SHIP as the code stands, and that is by design, not by omission.
+  Only ++result writes a bar, and it needs an auction in %collecting with a
+  winner; getting there needs an accepted bid, which needs a confirmed lock,
+  which needs a linked wallet, which needs a real Ethereum personal_sign --
+  and then /verify and /collect through the relay, which is parked with
+  Sepolia.  NOTHING IN THE AGENT SEEDS A BAR, and nothing should: the mirror
+  image of the deleted %clear-bar would be a %test-bar, a power to bar any
+  ship, which is worse than the one it replaced.
+  What it would take, for whoever is sent at it: a throwaway key signing the
+  link message (the permit proof's precedent), a stub relay on 127.0.0.1
+  answering POST /verify and /collect -- answering /collect with a refusal,
+  to reach %default -- and ~zod bidding in its own auction (a galaxy is
+  %pay, so ++class needs no %azimuth).  That is a rig, not a check, and it
+  is worth building once: it would also be the first end-to-end run of the
+  locked bid.
+  Until then the bar's two halves are proved apart: the LOOKUP and the words
+  by section 4 and the unit arms, the WRITE by ++result's one line and by
+  auction-proof's E7/E8 against real ships on 10 December.
+
+6. WHAT WAS NOT RUN, AND WHY (17 December 2026, 02:40-03:30 UTC)
+  NO FAKE SHIP WAS BOOTED.  The server-wide fake-ship flock
+  (/tmp/fhloston-fakeship.lock) was held throughout by ANOTHER repo's rig --
+  core ~zod + ~bus from 02:44:37Z, and when that pair went down and the lock
+  came free, a fresh core ~zod took it at 03:19:07Z, inside the same minute
+  the boot was attempted:
+    airdrop-rig: another fake ship is running (core ~zod, booted
+    2026-12-17T03:19:07Z): one at a time on the server
+  FLANK-SPEED's rule is one rig on the server at a time and the rig itself
+  refuses to boot against a held lock, so this is a park, not a failure.
+  Available memory was 2,506 MB against the 2,500 MB boot floor when the lock
+  was briefly free -- it would have been a tight boot even unopposed.
+
+  SO THESE FOUR RUNS ARE STILL OWED, and they are the first thing to do when
+  the lock is free (the desk needs no change for them).
+  *** PAID, 17 December 04:30-05:05 UTC: all four ran green on a fake ~zod,
+  *** and so did escrow-proof and the backup/restore round trip.  The runs,
+  *** their output and what is still not proved are in
+  *** proof/ship-runs-20261217.txt.  The list below is kept as it was written.
+    -test /=fhlo=/tests ~          (=dir must be %base, not %fhlo)
+    -fhlo!auction-lib-test         expect ALL PASS, 29 lines (was 20)
+    -fhlo!auction-proof %most 50.000     the new read, live off the agent:
+                                   9 lines, every figure checked against the
+                                   arithmetic, the reserve and the words
+    -fhlo!auction-proof %bars ~zod       the bars map and ~zod's refusal; the
+                                   step now judges BOTH ways, so a ship that
+                                   is not listed must NOT get the bar's words
+    -fhlo!escrow-proof             18+ checks, unaffected but owed
+  tools/audit-run.sh runs the first and the last of those, and everything
+  else this repo proves, in one command.
+
+  tools/hoon-check.py COULD NOT JUDGE tests/ OR ted/ EITHER, and that is
+  worth writing down for whoever tries next: an `urbit eval` build of
+  desk/tests/lib/fhlo-auction.hoon ran for over 20 minutes of CPU without
+  finishing (twice, once alone and once with the two ted files), at a steady
+  41 MB and 96% of a core.  Those files import lib/test, which the four
+  agents do not, and nothing in this repo's history shows hoon-check ever
+  being pointed at them -- audit-run.sh phase A names sur, lib and the four
+  agents only.  Treat it as unmeasured, not as a pass or a failure.  What IS
+  measured with no ship: sur, lib and app/fhlo-auction (hoon-check, PASS
+  all) and every pure arm (auction-eval.py, ALL PASS 23, with a negative
+  control).
+  The shapes used in the new test arms are the shapes already in those two
+  files -- `!>(non)` against a (unit tape) product, `!>(%.y)` against a
+  `?=(^ ...)`, a cast unit with a tape in it, `;: weld` over expect-eqs --
+  so the risk carried by pushing them unrun is small, but it is not zero.

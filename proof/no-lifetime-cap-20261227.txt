@@ -1,0 +1,111 @@
+No lifetime cap on withdrawals: proof record, 27-28 December 2026
+Code: commit e027e98, branch no-lifetime-cap (off backing-guard dae9b78). No contract changed. Nothing was sent to any
+chain and no real ship was used.
+
+1. tools/caps-eval.py on the real agent, off-ship, as part of the audit in section 5:
+
+-- 1. a ledger that had a lifetime cap, brought forward
+PASS  it loads, and every figure and setting is as it was, the lifetime cap gone
+PASS  700,000 withdrawn already, past the old cap of 616,200: the next withdrawal is taken
+PASS  110 more, 677,820 FHLO at ten a day: all taken
+PASS  and all of it is out of the ship's balance
+-- 2. the two caps that stay still work
+PASS  one base unit over the cap on one permit: refused
+PASS  an eleventh in one day: refused
+PASS  a day later: taken
+PASS  with both caps off, a million in one permit: taken
+-- 3. who may change a limit: the minting star, and a receipt each time
+PASS  the cap on one permit, and the cap on a day: the minting star changes it
+PASS  the cap on one permit, and the cap on a day: one receipt, and it proves itself
+PASS  the cap on one permit, and the cap on a day: a stranger is refused
+PASS  the cap on one permit, and the cap on a day: a ship that holds every role is refused
+PASS  the cap on one permit, and the cap on a day: the star's own moon is refused
+PASS  both caps off: the minting star changes it
+PASS  both caps off: one receipt, and it proves itself
+PASS  both caps off: a stranger is refused
+PASS  both caps off: a ship that holds every role is refused
+PASS  both caps off: the star's own moon is refused
+PASS  the hold: the minting star changes it
+PASS  the hold: one receipt, and it proves itself
+PASS  the hold: a stranger is refused
+PASS  the hold: a ship that holds every role is refused
+PASS  the hold: the star's own moon is refused
+PASS  the reconcile brake: the minting star changes it
+PASS  the reconcile brake: one receipt, and it proves itself
+PASS  the reconcile brake: a stranger is refused
+PASS  the reconcile brake: a ship that holds every role is refused
+PASS  the reconcile brake: the star's own moon is refused
+PASS  how long a permit lives: the minting star changes it
+PASS  how long a permit lives: one receipt, and it proves itself
+PASS  how long a permit lives: a stranger is refused
+PASS  how long a permit lives: a ship that holds every role is refused
+PASS  how long a permit lives: the star's own moon is refused
+PASS  the pause: the minting star changes it
+PASS  the pause: one receipt, and it proves itself
+PASS  the pause: a stranger is refused
+PASS  the pause: a ship that holds every role is refused
+PASS  the pause: the star's own moon is refused
+PASS  the wallet signature: the minting star changes it
+PASS  the wallet signature: one receipt, and it proves itself
+PASS  the wallet signature: a stranger is refused
+PASS  the wallet signature: a ship that holds every role is refused
+PASS  the wallet signature: the star's own moon is refused
+-- 4. with a switch key set
+PASS  the star's poke alone changes no cap
+PASS  the key's signature, sent by the star: changed
+PASS  a receipt for the change and one for the signature
+PASS  the same signed setting sent by a ship with every role: refused
+ALL PASS
+
+2. Negative controls.
+   The old code (dae9b78) on the same ledger, first withdrawal after 700,000 already withdrawn:
+     "%fhlo-escrow: refused: that ship may withdraw at most 616200000000000000000000 in all"
+   This code without the four new receipt kinds: 6 FAILED, all six of them receipt checks.
+
+3. The upgrade on a fake ~zod: OLD=dae9b78 FROM=16 tools/old-state-rig.sh. The old agent's own proof filled a %16
+   ledger, then this desk was committed over it:
+
+PASS  1. dae9b78's agent is state %16
+PASS  2. old escrow-proof on the %16 agent
+PASS  2. ledger hashes before (7 lines)
+PASS  3. on-load printed no failure
+PASS  3. gall reloaded %fhlo-escrow (++on-load)
+PASS  4. every ledger figure came forward unchanged
+PASS  4. today's escrow-proof on the migrated agent
+OLD-STATE RIG: ALL PASS
+
+4. The first full audit, on commit c715b4b, FAILED one line of 25: escrow-proof did not compile, because its last check still
+   expected three caps in the guard view. Only that expectation was changed (commit e027e98).
+
+5. The second full audit, all of it again, on a fresh fake ~zod booted by hand with the same rig commands (so there is no line
+   for part D; the ship was shut down and removed afterwards):
+
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. backing-eval
+PASS  A. top-up-read-eval
+PASS  A. caps-eval
+PASS  B. the running ship's desk is this checkout
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+AUDIT RUN: ALL PASS
+
+NOT proven: a refusal of another ship's poke between two real networked ships for these settings (off-ship on the real agent
+only). tools/sepolia-proof.mjs had its %set-caps line changed to two numbers and was not run; that test is finished.

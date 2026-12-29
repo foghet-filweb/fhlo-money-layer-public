@@ -1,0 +1,36 @@
+RED-TEAM FINDING 17 ACROSS TWO SHIPS -- a planet's own %grant to its own moon (19 December 2026)
+The code is 9889b6f (lib ++own-act; both app gates call it), already pushed in 6c3eff5's range.
+The rig is tools/grant-two-ship.sh + desk/ted/grant-two-ship.hoon, run from a detached worktree at
+f8f09c6.  Fake ships only.  Nothing installed on any real ship.
+
+HOST    ~zod            fake galaxy, %fhlo desk from this checkout, installed (the ledger)
+PLANET  ~sampel-marwes  fake pier of a real L1 planet; %fhlo desk committed, NOT installed
+                        (it needs the marks and the thread, not the agents)
+Moons, as the host's dojo names them: ~doznec-sampel-marwes (the planet's own, index 1) and
+~doznec-sampel-palnet (another planet's).
+
+The planet pokes ~zod's %fhlo-escrow over the network.  It is not on the allow-list and holds no
+role, so ++own-act is the only way any poke of its gets in.
+
+Run 2, 00:55-01:04 UTC (log /path/to/handoffs/redteam-20261219/grant-two-ship-2.log): GRANT TWO-SHIP: ALL PASS
+  PASS  the planet reaches the host                      |hi ~zod successful
+  PASS  setup: the planet holds its airdrop              ~sampel-marwes holds 6,162 FHLO
+  PASS  1 the host without %grant relays: refused        ~zod -> NACK ("~zod lacks role %grant")
+  PASS  2 the planet's own grant to its own moon: taken  ~sampel-marwes [%grant 'g1' ~sampel-marwes ~doznec-sampel-marwes 100] -> ACK
+  PASS  3 the same id again: refused                     'g1' again -> NACK
+  PASS  4 a grant FOR another planet: refused            [%grant 'g2' ~sampel-palnet ~doznec-sampel-palnet 100] -> NACK
+  PASS  5 to a moon not its own: refused                 [%grant 'g3' ~sampel-marwes ~doznec-sampel-palnet 100] -> NACK
+  PASS  6 a non-own action: refused                      [%claim-airdrop ~sampel-marwes] -> NACK (not on the allow-list)
+  PASS  7 a zero grant: refused                          [%grant 'g4' ... 0] -> NACK
+  PASS  8a the host takes %grant
+  PASS  8b the host relays a grant: taken                ~zod [%grant 'r1' ~sampel-marwes ~doznec-sampel-marwes 100] -> ACK
+  PASS  9 balances moved by exactly 2 and 8b             ~sampel-marwes 5,962; ~doznec-sampel-marwes 200; ~doznec-sampel-palnet 0
+Memory: planet boot met the 2,500 MB floor (2,710 MB after |pack/|meld of the host); the guard never
+tripped; swap +0 MB over the baseline.  Both ships |exit'd, piers removed, lock free.
+
+Run 1 (00:42-00:52, log grant-two-ship-1.log) stopped before any grant: the rig's moon-name parser
+wanted four words and moon index 1 prints as three (~doznec-<planet>).  Fixed in f8f09c6 (a rig
+fix only; no desk code changed between the runs).
+
+Residual, unchanged from the 18 December note: grant ids are one key space for every planet, so a
+planet could use up an id a %grant relay had planned to use.  That is a nuisance refusal; no money moves.

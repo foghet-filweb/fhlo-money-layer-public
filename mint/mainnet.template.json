@@ -1,0 +1,27 @@
+{
+  "name": "fhlo-mint",
+  "chain": 1,
+  "rpc": [
+    "FILL IN: first node",
+    "FILL IN: second node, run by somebody else"
+  ],
+  "explorer": "https://etherscan.io/address/",
+  "mint": "FILL IN: single or split",
+  "deployer": "FILL IN",
+  "deployerKey": "FILL IN",
+  "officers": [
+    "FILL IN",
+    "FILL IN",
+    "FILL IN"
+  ],
+  "threshold": 2,
+  "safe": "FILL IN: the officers' Safe, made and tried out by them beforehand",
+  "permitSigner": "FILL IN",
+  "extraction": "FILL IN",
+  "windfall": "FILL IN: the minting star's LLC wallet, fixed for good",
+  "usdc": "FILL IN from Circle's own list",
+  "azimuth": "FILL IN from azimuth.network's own list",
+  "reservePriceMicroDollars": 50000,
+  "auctionStart": "FILL IN, for example 2027-03-01T17:00:00Z",
+  "auctionStartsInSeconds": null
+}

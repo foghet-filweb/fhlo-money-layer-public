@@ -1,0 +1,62 @@
+RED-TEAM FINDING 18 -- a top-up is credited on the chain's word, not the role holder's (18 December 2026)
+Commit 48353c3 (state %15) on kernel-split, with the proof-thread fixes 2692f53 and 7a7fea8.
+Fake ship only.  The %top-up switch stays OFF.  Nothing deployed, nothing installed.
+
+Mike, 18 Dec: use the existing shape, if it is proven on fake ships.  The re-deposit's chain check is
+(deposit-credit-proof, ALL PASS in the 6c3eff5 audit), so top-ups now take that same road.
+
+%top-up credited a player's balance on the word of the ship holding role %top-up; nothing on chain was
+read.  Now:
+  - %top-up-request (role %top-up) signs a TopUp permit under "Fhloston Top-Up" (lib ++top-up-name,
+    ++top-up-typehash = keccak "TopUp(address from,uint256 amount,bytes32 id,uint256 deadline)",
+    ++top-up-digest, ++sign-top-up) for a wallet linked to that ship, at `top-up-contract`.
+  - contracts/FhloTopUp.sol (FhloDeposit's shape, arm topUp) takes tokens only under such a permit.
+  - %top-up-check asks both nodes confirms(id) on `top-up-contract` (wire /top-up); ++topped credits
+    under kind %top-up, and raises total-in, only on ++deposit-verdict %credit.
+  - state %15 adds top-up-contract (guarded %set-top-up-contract), top-ups, top-up-permits, topping;
+    ++from-14 sets the contract to 0x0.
+  - the old word survives only in a sandbox with no top-up contract (++word-top-up-why); once a
+    contract is set it is refused.
+  - scry /x/top-up/pending, /x/top-up/checking, /x/top-up/permit/<id>.
+
+1. No-ship checks:
+   tools/top-up-eval.py: 32 ALL PASS; negative control 6 FAIL (stage A of the audit below).
+   tools/deposit-test.mjs (FhloTopUp and FhloDeposit, cross-permits refused): 62 PASS, 0 FAIL,
+   as recorded at 48353c3; negative controls FAIL.  Top-up digest pinned to ethers: 0x3188...c0cd.
+2. On the ship (fake ~zod), deposit-credit-proof r4: with no top-up contract the request is refused;
+   once one is set the role holder's word is refused ("a top-up is credited only on the chain's
+   answer"); an unlinked wallet is refused; tu1 is asked for, its permit is read back from the
+   ledger's pending view and recovers to the signer as a TopUp for the top-up contract; a second
+   request and an unknown check are refused; %top-up-check tu1 against both stub nodes credits 777
+   (wallet 20,000 -> 20,777) and writes the second %top-up receipt (r3's sandbox word is the first);
+   a second check and a re-request are refused.
+3. tools/audit-run.sh on a fresh fake ~zod at 7a7fea8: AUDIT RUN: ALL PASS, 17 of 17 lines (21:28-21:55 UTC;
+   log /path/to/handoffs/redteam-20261218/audit-run-f12-f18-3.log). Fake ship down, pier gone, lock free.
+
+Earlier runs: 48353c3 (log audit-run-f12-f18.log) and 2692f53 (audit-run-f12-f18-2.log) passed every
+step but deposit-credit-proof, each from a test bug in r4: the wallet raise SETS the wallet (fixed in
+2692f53 to want 20,000+777), and /kind/top-up then holds two receipts (fixed in 7a7fea8 to want 2).
+Run 2's log already shows "top-up tu1: confirmed on chain; credited 777...".
+
+Stub JSON-RPC nodes: 127.0.0.1:8731 answers twelve, :8732 the genesis figure (each word 64 hex digits).
+Not done: no deployment of FhloTopUp.sol; the switch is not flipped; the spec text is not yet updated.
+
+== tools/audit-run.sh SUMMARY ==
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

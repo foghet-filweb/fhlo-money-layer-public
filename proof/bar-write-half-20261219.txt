@@ -1,0 +1,32 @@
+THE BANNED-BIDDER LIST'S WRITE HALF, END TO END (19 December 2026)
+proof/banned-bidders-20261217.txt section 5 said the whole loop (default -> bar -> a bid refused) needed a
+rig: a throwaway key to sign the link, a stub relay answering /verify and /collect, and ~zod bidding in its
+own auction.  This is that rig.  No agent code changed: the rig drives the agents as they stand.
+Files: desk/ted/bar-proof.hoon, tools/bar-rig.sh, tools/stub-relay.py.  Fake ~zod only.
+
+THE KEY: a fresh secp256k1 scalar, made by bar-rig.sh at the start of the run in a 0600 file under /tmp.
+It was never written into a repo, it was deleted at the end, and the rig redacts it from its own output.
+(Run 1 printed fragments of it where tmux wrapped the dojo line.  Those were scrubbed from the log
+afterwards, and the redaction now matches a cut-off key too.  The key was single-use and its wallet
+held nothing.)
+THE RELAY: tools/stub-relay.py on 127.0.0.1:8735, which exits by itself.  It answers /verify with
+{"ok":true} and /collect with 400 every time ("the winner did not pay").  It holds no key and moves nothing.
+
+Run 1, 01:08-01:21 UTC, detached worktree at f8f09c6 (log /path/to/handoffs/redteam-20261219/bar-rig-1.log):
+BAR RIG: ALL PASS
+  4  [%start]: the ledger gives our %auction/%auction-pay; relay + token set; our links the throwaway
+     wallet by the wallet's own personal_sign over the agent's link message (recovered on the ship:
+     "linked ~zod to 0xb2bc...9f35"); auction 1 opens, closing in a minute; the watcher's lock
+     (616,200,000 = 2 x reserve) is recorded; the sealed bid is taken.                        PASS
+  5  close -> 1 POST /verify (ok) -> "won by ~zod; %lot-pending sent" -> %fhlo-collect POSTs /collect,
+     400, retrying each minute (11 POSTs) until the bid deadline passes ->
+     "%fhlo-collect: auction 1: default (refused: 400 stub relay: the winner did not pay)"
+     and "%fhlo-auction: auction 1: default".                                                 PASS
+  6  [%after 1]: phase default; bars = {~zod: 1}, written by ++result; /x/eligible gives ~zod the
+     bar's words; ~zod's next bid, in auction 2, is refused as
+       '%fhlo-auction: refused: This ship can't bid. It won an earlier lot and didn't pay.'
+     which is Mike's sentence and names no auction and no list.                               PASS
+Ship |exit'd, pier removed, lock free; guard never tripped (swap +0 MB over baseline).
+
+What this does NOT show: a real relay, a real lock contract, or Sepolia (all still parked).  The relay's
+answers are stubbed by design.  What is proved is the agents' road from a refused collection to a permanent bar.

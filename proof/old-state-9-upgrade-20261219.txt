@@ -1,0 +1,34 @@
+A REAL STATE-%9 LEDGER BROUGHT FORWARD THROUGH ++on-load (19 December 2026)
+Owed since proof/ship-runs-20261217.txt section 7: a fresh |install takes ++on-init, so no earlier run showed
+the converters (++from-9 .. ++from-14) on a pier that actually held the old state.
+Rig: tools/old-state-rig.sh + desk/ted/ledger-hash.hoon, run from a detached worktree at 39d3035.  Fake ~zod only.
+
+  1 the %fhlo desk at efce328 (the last commit before state %10; its agent names state-9 and no later state),
+    |install on a fresh fake ~zod
+  2 that desk's OWN escrow-proof, ALL PASS, so the %9 ledger holds what its checks leave behind;
+    then ted/ledger-hash (copied into the old desk too: it molds nothing of ours) -> 7 hashes
+  3 this checkout's desk put in the mount with rsync --delete, |commit: gall prints "reloading %fhlo-escrow"
+    (and the other three agents), and nothing that looks like a load failure
+  4 ledger-hash again, and today's escrow-proof on the migrated agent
+
+Run 2, 01:33-01:42 UTC (log /path/to/handoffs/redteam-20261219/old-state-rig-2.log): OLD-STATE RIG: ALL PASS
+  PASS  1. efce328's agent is state %9
+  PASS  2. old escrow-proof on the %9 agent
+  PASS  2. ledger hashes before (7 lines)
+  PASS  3. on-load printed no failure
+  PASS  3. gall reloaded %fhlo-escrow (++on-load)
+  PASS  4. every ledger figure came forward unchanged
+        same /accounts     0v6.daobr.m673q.24c3o.53v67.rk4t1
+        same /totals       0v4.27co2.0nqmn.te3ab.k0v2f.vm7qv
+        same /vault/count  0v6.9h4fo.t9veq.5b06s.98gl9.65oo7
+        same /allow /links /active /badges  0v4.7j7tl.qs19r.9fa4k.3tc3j.r825p  (= the hash of ~: EMPTY
+             at the end of the old escrow-proof, so these four compare nothing; said here, not hidden)
+  PASS  4. today's escrow-proof on the migrated agent (state %15 code, from a migrated ledger)
+
+Run 1 (01:21-01:31, old-state-rig-1.log) showed the same migration: no load failure, today's escrow-proof
+ALL PASS.  But it compared nothing, because the scry-dump lines it grepped were prefixed by the dojo prompt
+and mangled by terminal wrapping.  Fixed by comparing short hashes (39d3035).  No desk code changed
+between the runs.
+
+Not shown: a %9 ledger with open withdrawals, live links or badges coming forward (escrow-proof leaves
+those empty at its end), and a ledger at any state other than %9.

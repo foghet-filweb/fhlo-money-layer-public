@@ -1,0 +1,147 @@
+Provenance scan, raw results, 26 December 2026 UTC.  The note that explains them: docs/PROVENANCE-tocwex-20261226.md
+Our side of each match is printed; tocwex's is given by place only, because none of its text belongs in this repo (rule 4).
+"exact" compares tokens as written.  "norm" blanks every name, number and string.  "comments" compares words.
+"name@hash" is one version of a file, by its git blob.  [IN LIB] means the same run is also in a public library.
+
+## ours vs tocwex-written Solidity, imports removed: exact, 7 or more
+mode=exact k=7 ours=17 files/6854 tokens, other=209 files/260376 tokens; distinct runs=7, longest=10
+  10 FhloAuction@e130fcf2.sol:294 ~ src__SyndicateTokenV1@cd51b062.sol:230 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/mocks/ERC20VotesMock.sol]
+       ours:  ( ) external view returns ( uint256 ) { return
+  10 FhloTopUp@bc8161b9.sol:11 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:80 [IN LIB libs/oz-5.6.1/proxy/beacon/IBeacon.sol]
+       ours:  ( ) external view returns ( address ) ; }
+  10 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:58 [IN LIB libs/tokenbound/src/interfaces/IAccountGuardian.sol]
+       ours:  ( ) external view returns ( address ) ; function
+   8 FhloAuction@e130fcf2.sol:343 ~ src__SyndicateDeployerV1@af658380.sol:119 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/mocks/AddressImpl.sol]
+       ours:  ) external view returns ( bool ) {
+   7 test__TestFHLO@a0fa11c8.sol:12 ~ src__SyndicateTokenV1@54f123b5.sol:50 [not in libs]
+       ours:  ; _mint ( msg . sender ,
+   7 FhloAuction@e130fcf2.sol:127 ~ src__SyndicateRegistry@7465a520.sol:36 [IN LIB libs/oz-5.6.1/access/manager/AccessManager.sol]
+       ours:  ) ; _ ; } constructor (
+   7 FhloAuction@e130fcf2.sol:187 ~ src__SyndicateDeployerV1@c83de8ed.sol:370 [IN LIB libs/tokenbound/src/abstract/Overridable.sol]
+       ours:  ( address ( this ) ) ;
+## ours vs tocwex-written Solidity, imports removed: norm, 14 or more
+mode=norm k=14 ours=17 files/6854 tokens, other=209 files/260376 tokens; distinct runs=34, longest=23
+  23 FhloReserve@a6e44de8.sol:57 ~ src__SyndicateTokenV1@c534925b.sol:49 [not in libs]
+       ours:  ) ; token = token_ ; w1 = w1_ ; auction = auction_ ; llc = llc_ ; start = start_ ; end
+  22 FhloAuction@e130fcf2.sol:290 ~ src__SyndicateTokenV1@cd51b062.sol:231 [not in libs]
+       ours:  resumeAt ; } function resumesAt ( ) external view returns ( uint256 ) { return resumeAt ; } function reservePrice ( )
+  22 FhloAuction@e130fcf2.sol:77 ~ src__SyndicateTokenV1@cd51b062.sol:25 [not in libs]
+       ours:  public immutable end ; uint256 private immutable lotsADay ; uint256 private immutable fhloALot ; uint256 private price ; uint256 private nextPrice ;
+  21 FhloAuction@e130fcf2.sol:343 ~ src__SyndicateRegistry@7465a520.sol:173 [not in libs]
+       ours:  ) { return lots [ lot ] . settled ; } function winnerOf ( uint256 lot ) external view returns (
+  21 FhloAuction@e130fcf2.sol:145 ~ src__SyndicateTokenV1@c534925b.sol:49 [not in libs]
+       ours:  ) ; reserve = reserve_ ; azimuth = azimuth_ ; extraction = extraction_ ; manager = manager_ ; start = reserve_
+  20 FhloReserve@a6e44de8.sol:58 ~ src__SyndicateTokenV1@c534925b.sol:49 [not in libs]
+       ours:  ; w1 = w1_ ; auction = auction_ ; llc = llc_ ; start = start_ ; end = start_
+  19 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:58 [IN LIB libs/oz-5.6.1/vendor/compound/ICompoundTimelock.sol]
+       ours:  function w1 ( ) external view returns ( address ) ; function auction ( ) external view returns (
+  18 FhloWithdrawal@030b3a00.sol:99 ~ src__SyndicateTokenV1@c534925b.sol:103 [not in libs]
+       ours:  Withdrawn ( id , to , amount ) ; } function domainSeparator ( ) external view returns (
+  17 FhloAuction@e130fcf2.sol:213 ~ src__SyndicateDeployerV1@583f7e47.sol:76 [not in libs]
+       ours:  lot , point , amount ) ; } function settle ( uint256 lot ) external nonReentrant {
+  16 FhloTopUp@bc8161b9.sol:87 ~ src__SyndicateDeployerV1@583f7e47.sol:198 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/token/ERC20/utils/TokenTimelock.sol]
+       ours:  token = token_ ; signer = signer_ ; w1 = w1_ ; } function digest (
+  16 FhloAuction@e130fcf2.sol:99 ~ src__interfaces__ISyndicateTokenV1@c52accc6.sol:19 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/finance/PaymentSplitter.sol]
+       ours:  microDollars , uint256 effectiveAt ) ; event PaymentTokenNotice ( address token , uint256 effectiveAt ) ;
+  16 FhloAuction@e130fcf2.sol:99 ~ src__interfaces__ISyndicateTokenV1@c52accc6.sol:18 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/finance/PaymentSplitter.sol]
+       ours:  effectiveAt ) ; event PaymentTokenNotice ( address token , uint256 effectiveAt ) ; event Paused (
+  16 FhloAuction@e130fcf2.sol:98 ~ src__interfaces__ISyndicateDeployerV1@77f79ec8.sol:32 [IN LIB libs/oz-5.6.1/governance/IGovernor.sol]
+       ours:  amount ) ; event ReservePriceNotice ( uint256 microDollars , uint256 effectiveAt ) ; event PaymentTokenNotice (
+  16 FhloReserve@a6e44de8.sol:20 ~ test__unit__SyndicateEcosystemTest.t@49c8fa05.sol:43 [not in libs]
+       ours:  18 ; uint256 public constant LOTS_A_DAY = 8 ; uint256 public constant TERM_DAYS = 36_525 ;
+  16 FhloReserve@a6e44de8.sol:77 ~ test__unit__SyndicateEcosystemTest.t@49c8fa05.sol:1522 [IN LIB libs/tokenbound/test/AccountCrossChain.t.sol]
+       ours:  ) ; token . safeTransfer ( w1 , LOT ) ; } function windfall ( )
+  15 FhloWithdrawal@030b3a00.sol:98 ~ src__SyndicateDeployerV1@ab88195e.sol:227 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/finance/PaymentSplitter.sol]
+       ours:  token . safeTransfer ( to , amount ) ; emit Withdrawn ( id , to
+  15 FhloAuction@e130fcf2.sol:250 ~ src__SyndicateDeployerV1@ab88195e.sol:94 [not in libs]
+       ours:  bidder , amount ) ; } function noticeReservePrice ( uint256 microDollars ) external onlyManager {
+  15 FhloAuction@e130fcf2.sol:75 ~ src__SyndicateTokenV1@9bfcd3bc.sol:31 [not in libs]
+       ours:  address public immutable manager ; uint256 public immutable start ; uint256 public immutable end ;
+  15 FhloReserve@a6e44de8.sol:27 ~ src__SyndicateTokenV1@9bfcd3bc.sol:31 [not in libs]
+       ours:  address public immutable llc ; uint256 public immutable start ; uint256 public immutable end ;
+  15 FhloAuction@e130fcf2.sol:300 ~ test__unit__SyndicateTokenTest.t@8dd30bca.sol:39 [not in libs]
+       ours:  ; } function paymentToken ( ) public view returns ( IERC20 ) { return nextPaymentAt
+  15 test__TestUSDC@7deacc67.sol:16 ~ src__SyndicateTokenV1@c534925b.sol:120 [IN LIB libs/oz-5.6.1/token/ERC1155/ERC1155.sol]
+       ours:  ) { return places ; } function mint ( address to , uint256 amount )
+  15 FhloAuction@e130fcf2.sol:349 ~ src__SyndicateRegistry@3151ca77.sol:530 [not in libs]
+       ours:  ) ; return lots [ lot ] . bestPoint ; } function _void ( Lot
+  14 FhloAuction@e130fcf2.sol:313 ~ test__unit__SyndicateEcosystemTest.t@49c8fa05.sol:155 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/mocks/GovernorMock.sol]
+       ours:  nextPriceAt , nextPayment , nextPaymentAt ) ; } function terms ( ) public view
+  14 FhloAuction@e130fcf2.sol:98 ~ src__interfaces__ISyndicateRegistry@435c6d95.sol:73 [not in libs]
+       ours:  indexed point , address indexed bidder , uint256 amount ) ; event ReservePriceNotice (
+  14 FhloAuction@e130fcf2.sol:79 ~ src__SyndicateDeployerV1@91af45ca.sol:28 [not in libs]
+       ours:  fhloALot ; uint256 private price ; uint256 private nextPrice ; uint256 private nextPriceAt ;
+  14 FhloAuction@e130fcf2.sol:326 ~ src__SyndicateTokenV1@cd51b062.sol:231 [not in libs]
+       ours:  days ; } function firstLotToday ( ) external view returns ( uint256 ) {
+  14 FhloAuction@e130fcf2.sol:339 ~ src__SyndicateRegistry@7465a520.sol:181 [not in libs]
+       ours:  days ; } function collected ( uint256 lot ) external view returns ( bool
+  14 FhloAuction@e130fcf2.sol:98 ~ src__interfaces__ISyndicateDeployerV1@77f79ec8.sol:38 [IN LIB libs/oz-5.6.1/governance/extensions/GovernorSettings.sol]
+       ours:  bidder , uint256 amount ) ; event ReservePriceNotice ( uint256 microDollars , uint256 effectiveAt
+  14 FhloReserve@a6e44de8.sol:86 ~ test__unit__SyndicateEcosystemTest.t@49c8fa05.sol:822 [IN LIB libs/tokenbound/test/AccountERC721.t.sol]
+       ours:  Windfall ( amount ) ; token . safeTransfer ( llc , amount ) ;
+  14 FhloWithdrawal@030b3a00.sol:55 ~ src__SyndicateToken@e5b44b04.sol:46 [not in libs]
+       ours:  ; signer = signer_ ; } function digest ( address to , uint256 amount
+  14 FhloAuction@e130fcf2.sol:156 ~ src__SyndicateToken@e5b44b04.sol:46 [not in libs]
+       ours:  ; payment = payment_ ; } function sealOf ( address bidder , uint256 lot
+  14 FhloTopUp@bc8161b9.sol:86 ~ src__SyndicateTokenV1@c534925b.sol:49 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/token/ERC20/utils/TokenTimelock.sol]
+       ours:  ) ; token = token_ ; signer = signer_ ; w1 = w1_ ;
+  14 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:78 [not in libs]
+       ours:  ) ; function auction ( ) external view returns ( address ) ; }
+  14 FhloAuction@e130fcf2.sol:260 ~ src__SyndicateDeployerV1@ab88195e.sol:230 [IN LIB libs/oz-5.6.1/account/extensions/draft-AccountERC7579.sol]
+       ours:  ) ; emit ReservePriceNotice ( microDollars , nextPriceAt ) ; } function noticePaymentToken (
+## ours vs tocwex-written Solidity, imports removed: comments, 4 or more
+mode=comments k=4 ours=17 files/7121 tokens, other=209 files/98759 tokens; distinct runs=0, longest=0
+## token vs tocwex-written Solidity, imports removed: exact, 5 or more
+mode=exact k=5 ours=2 files/224 tokens, other=209 files/260376 tokens; distinct runs=4, longest=10
+  10 FhloToken@4048114a.sol:8 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:80 [IN LIB libs/oz-5.6.1/proxy/beacon/IBeacon.sol]
+       ours:  ( ) external view returns ( address ) ; }
+  10 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:58 [IN LIB libs/tokenbound/src/interfaces/IAccountGuardian.sol]
+       ours:  ( ) external view returns ( address ) ; function
+   5 FhloToken@4048114a.sol:47 ~ test__unit__SyndicateEcosystemTest.t@ddf862c8.sol:75 [IN LIB libs/tokenbound/test/AccountCrossChain.t.sol]
+       ours:  ) . code . length
+   5 FhloToken@4048114a.sol:46 ~ src__SyndicateDeployerV1@c83de8ed.sol:353 [IN LIB libs/tokenbound/src/AccountV3.sol]
+       ours:  != address ( this )
+## token vs tocwex-written Solidity, imports removed: norm, 8 or more
+mode=norm k=8 ours=2 files/224 tokens, other=209 files/260376 tokens; distinct runs=15, longest=19
+  19 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:58 [IN LIB libs/oz-5.6.1/vendor/compound/ICompoundTimelock.sol]
+       ours:  function w1 ( ) external view returns ( address ) ; function auction ( ) external view returns (
+  14 FhloToken@4048114a.sol:12 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:78 [not in libs]
+       ours:  ) ; function auction ( ) external view returns ( address ) ; }
+  12 FhloToken@4048114a.sol:7 ~ src__interfaces__IAzimuth@c307949f.sol:7 [IN LIB libs/oz-5.6.1/proxy/beacon/IBeacon.sol]
+       ours:  interface IFhloHolder { function token ( ) external view returns ( address
+  12 FhloToken@4048114a.sol:8 ~ src__interfaces__ISyndicateTokenV1@836d5173.sol:80 [IN LIB libs/oz-5.6.1/proxy/beacon/IBeacon.sol]
+       ours:  function token ( ) external view returns ( address ) ; }
+  11 FhloToken@4048114a.sol:11 ~ src__interfaces__IAzimuth@c307949f.sol:7 [IN LIB libs/oz-5.6.1/proxy/beacon/IBeacon.sol]
+       ours:  IFhloHolder { function w1 ( ) external view returns ( address
+   9 FhloToken@4048114a.sol:48 ~ src__SyndicateTokenV1@cd51b062.sol:323 [IN LIB libs/oz-5.6.1/access/extensions/AccessControlDefaultAdminRules.sol]
+       ours:  NotReady ( ) ; _mint ( w1 , AIRDROP_POOL
+   9 FhloToken@f75d72a2.sol:23 ~ test__unit__SyndicateTokenTest.t@8dd30bca.sol:18 [not in libs]
+       ours:  AIRDROP_POOL = 6_162 * 2 ** 32 ; uint256
+   8 FhloToken@f75d72a2.sol:28 ~ test__unit__SyndicateEcosystemTest.t@49c8fa05.sol:1253 [not in libs]
+       ours:  _mint ( holder , ( AIRDROP_POOL + FOUNDERS_RESERVE
+   8 FhloToken@4048114a.sol:50 ~ src__SyndicateDeployerV1@ab88195e.sol:48 [IN LIB libs/tokenbound/test/AccountERC721.t.sol]
+       ours:  _mint ( address ( reserve ) , FOUNDERS_RESERVE
+   8 FhloToken@4048114a.sol:11 ~ script__DeploySyndicate.s@39f07809.sol:14 [IN LIB libs/tokenbound/src/abstract/execution/SandboxExecutor.sol]
+       ours:  IFhloReserve is IFhloHolder { function w1 ( )
+   8 FhloToken@f75d72a2.sol:22 ~ src__SyndicateTokenV1@cd51b062.sol:13 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/security/ReentrancyGuard.sol]
+       ours:  ERC20 { uint256 private constant AIRDROP_POOL = 6_162
+   8 FhloToken@f75d72a2.sol:23 ~ src__SyndicateDeployerV1@91af45ca.sol:20 [IN LIB libs/oz-5.6.1/utils/ReentrancyGuard.sol]
+       ours:  ; uint256 private constant FOUNDERS_RESERVE = 1_953_170_298 ;
+   8 FhloToken@4048114a.sol:44 ~ src__SyndicateRegistry@3151ca77.sol:424 [IN LIB libs/tokenbound/src/AccountProxy.sol]
+       ours:  ) { if ( w1 == address (
+   8 FhloToken@4048114a.sol:13 ~ src__SyndicateDeployerV1@4a810550.sol:23 [not in libs]
+       ours:  ) ; } contract FhloToken is ERC20 {
+   8 FhloToken@4048114a.sol:49 ~ test__unit__SyndicateEcosystemTest.t@ddf862c8.sol:71 [IN LIB libs/tokenbound/test/AccountCrossChain.t.sol]
+       ours:  ) ; _mint ( address ( reserve )
+## token vs tocwex-written Solidity, imports removed: comments, 3 or more
+mode=comments k=3 ours=2 files/434 tokens, other=209 files/98759 tokens; distinct runs=5, longest=3
+   3 FhloToken@4048114a.sol:0 ~ src__interfaces__ISyndicateDeployerV1@5f92cf25.sol:0 [not in libs]
+       ours:  token is deployed
+   3 FhloToken@4048114a.sol:0 ~ src__interfaces__ISyndicateTokenV1@b5225bbb.sol:0 [IN LIB libs/oz-5.6.1/token/ERC721/IERC721.sol]
+       ours:  the token is
+   3 FhloToken@f75d72a2.sol:0 ~ src__interfaces__ISyndicateDeployerV1@5f92cf25.sol:0 [IN LIB libs/tokenbound/src/AccountProxy.sol]
+       ours:  spdx license identifier
+   3 FhloToken@f75d72a2.sol:0 ~ src__interfaces__ISyndicateRegistry@4caeb285.sol:0 [IN LIB libs/tocwex-lib/openzepplin-contracts/contracts/utils/Base64.sol]
+       ours:  number of the
+   3 FhloToken@f75d72a2.sol:0 ~ src__interfaces__ISyndicateTokenV1@b5225bbb.sol:0 [IN LIB libs/tokenbound/src/AccountV3.sol]
+       ours:  is also the

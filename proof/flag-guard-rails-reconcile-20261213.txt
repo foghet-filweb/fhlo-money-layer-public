@@ -1,0 +1,209 @@
+FHLO escrow kernel -- Mike's second order of 13 December 2026
+the flag, the signed purchase, the twelve permit points, two nodes,
+the tested backup, the chain reconciliation, and the %5 -> %6 migration
+
+Run on fake ~zod (pier /tmp/money-fakes/zod, lock /tmp/fhloston-fakeship.lock),
+branch kernel-split.  No real ship, no pier of Mike's, no deploy; main
+untouched at 0776fa0 and the poker repo untouched.  Every switch that
+starts off is still off.
+
+----------------------------------------------------------------------
+1.  THE UNIT TESTS
+
+  -test /=fhlo=/tests ~          ok=%.y     137 arms OK
+    (86 escrow + 22 auction + 29 airdrop; 134 before this order)
+
+  New arms for this order, all passing:
+    test-every-purchase-needs-the-vendors-signature
+    test-what-was-sold-is-in-what-the-vendor-signed
+    test-a-purchase-is-one-line
+    test-fhlo-is-marked-at-the-last-clearing-price
+    test-the-window-rolls
+    test-the-flag-fires-at-the-threshold
+    test-a-credit-comes-out-of-withdrawn-whole
+    test-a-chain-check-needs-two-nodes
+    test-one-node-is-not-a-quorum
+    test-nothing-moves-until-both-nodes-have-spoken
+    test-one-word-reads-both-views
+    test-the-three-caps
+    test-the-link-message-names-the-ship-and-expires
+    test-a-wallet-is-linked-only-after-it-signs
+    test-a-switch-flip-is-signed-by-the-switch-key
+    test-an-address-is-forty-nibbles-and-round-trips
+    test-an-amount-is-thirty-two-bytes-and-round-trips
+    test-ethers-agrees-about-the-typehashes
+    test-ethers-agrees-about-the-domain-and-the-digests
+    test-ethers-agrees-about-the-signer-and-the-signature
+    test-ethers-agrees-about-the-call-data
+    test-a-balance-read-is-the-token-and-the-wallet
+    test-a-reconciliation-needs-a-token-and-two-nodes
+    test-a-balance-answer-is-one-word
+
+----------------------------------------------------------------------
+2.  THE PROOF THREADS
+
+  -fhlo!escrow-proof            ALL PASS 24/24, allow-list: ~ at cleanup
+  -fhlo!escrow-lib-test         ALL PASS
+  -fhlo!auction-lib-test        ALL PASS
+  -fhlo!deposit-credit-proof    ALL PASS
+  -fhlo!reconcile-proof         ALL PASS   (new)
+  -fhlo!backup-restore-proof    ALL PASS   (new)
+
+  escrow-proof check 24, new, "the permit's guard rails: caps, pause,
+  signed links, the switch key": signed/unsigned/wrong-ship/expired
+  links, the barred-address list, the per-permit cap, the daily cap, the
+  lifetime cap, the pause on and off, the hand-entered confirm off and
+  on, then the switch key -- after which every plain setter is refused
+  and only a %switch signed by that key flips anything, leaving its
+  receipt, with the same signed flip refused the second time.
+
+  deposit-credit-proof, the flag firing at exactly the threshold:
+    %fhlo-escrow: dd: confirmed on chain; credited 40000000000000000000 to ~sampel-palnet
+    %fhlo-escrow: de: confirmed on chain; credited 9958000000000000000000 to ~sampel-palnet
+    %fhlo-escrow: FLAG: ~sampel-palnet has re-deposited 9998 FHLO in ~d1, worth $9998 at the last clearing price
+    PASS  a confirmed re-deposit credits 1:1
+    PASS  a big one credits in full and is FLAGGED, not held
+  Nothing was held, nothing was returned, and no dollar was paid: the
+  price decided only whether the line was written down.
+
+----------------------------------------------------------------------
+3.  TWO INDEPENDENT NODES (item 5)
+
+  Every chain read goes out twice and is parked half-finished until both
+  answer the same word.  Refusals proved on the ship:
+    '%fhlo-escrow: refused: a second, independent node is not configured:
+     two must agree before anything moves'
+    '%fhlo-escrow: refused: both nodes are the same provider: two
+     INDEPENDENT ones must agree'
+  A disagreement records a notice and logs
+    %fhlo-escrow: MIKE: the two nodes disagreed about <id>; nothing moved
+
+----------------------------------------------------------------------
+4.  THE CHAIN RECONCILIATION (item 5, point 5) -- ted!reconcile-proof
+
+  PASS  a reconciliation needs a token, a wallet and two nodes
+  PASS  the chain disagreed: corrected, noticed, and the ledger FROZE
+  PASS  the chain agreed: journalled with a receipt, nothing moved
+
+  The disagreeing node (everything is twelve) against a ledger holding
+  the genesis figure:
+    %fhlo-escrow: MIKE: THE CHAIN DISAGREES about w1: the ledger said
+      26467541648250000000000000000000, the chain says 12; the ledger now
+      says what the chain says
+    %fhlo-escrow: HALTED: invariant failed: I2 solvency
+    '%fhlo-escrow: refused: ledger is halted'
+    '%fhlo-escrow: refused: cannot resume: invariant failed: I2 solvency'
+  Then the figure put back by hand, %resume accepted, and the agreeing
+  node journalling w1-agrees-26467541648250000000000000000000 with its
+  receipt in the vault, no notice and nothing moved.
+
+  The balanceOf call data is pinned to ethers.js:
+    0x70a08231000000000000000000000000000000000000000000000000000000000abc0001
+
+----------------------------------------------------------------------
+5.  THE ENCRYPTED OFF-SITE BACKUP, WITH A TESTED RESTORE (item 5)
+
+  -fhlo!backup-restore-proof %arm   -> a throwaway sandbox signer, made
+     from the clock and held in no file, so the dump is taken from a
+     ledger that HAS a key
+  -fhlo!backup-restore-proof %dump  -> DUMPED 6771 bytes to /fhlo/ledger-backup.txt
+
+  tools/ledger-backup.sh seal  (aes-256-cbc, pbkdf2, 600,000 iterations, salted)
+    bytes     6771 plain, 6800 sealed
+    plain     7b091221dd7dadd5baf41b3a56d11431f73536c41717c814e2e58eb3864e4590
+    sealed    e9bfd6d277f99578b2bba28678272805301cc235660dccf021a79291805133ec
+  tools/ledger-backup.sh test
+    RESTORE OK: byte for byte, 6771 bytes
+  a wrong passphrase:
+    ledger-backup: the sealed file did not open: wrong passphrase, or it is damaged
+
+  -fhlo!backup-restore-proof %check, on the file after the openssl round
+  trip was committed back into the desk:
+    PASS  the dump has no signer key, and the ledger has one
+    PASS  the dump is the whole ledger: seq, genesis, flags, notices
+    PASS  encrypt, decrypt, commit: the text is unchanged
+    PASS  and it cues back to the ledger the agent holds now
+
+  Done twice: once mid-session and again on the final tree.
+  PARKED, as a decision for Mike and not a gap: pushing a restored state
+  back INTO a running agent.  A poke that overwrites balances is a back
+  door into every one of them.
+
+----------------------------------------------------------------------
+6.  A PERMIT THE SHIP SIGNED, VERIFIED BY ETHERS (point 10)
+
+  Scried off the live pier and handed to ethers 6.17.0:
+    ethers digest   0x7c5228b4e8d203dc6c4dac369eed2e4408422734f65382d27af3aae43e2442f0
+    ship digest     0x7c5228b4e8d203dc6c4dac369eed2e4408422734f65382d27af3aae43e2442f0
+    digests equal   true
+    low-s (EIP-2)   true
+    verifyTypedData 0x17c5185167401eD00cF5F5b2fc97D9BBfDb7D025
+    recoverAddress  0x17c5185167401eD00cF5F5b2fc97D9BBfDb7D025
+    domain sep      0x4f9cb3e0faae37edcdfc4db6c5a8a5102ae4736c0d568c943bccde5326124e53
+    typehash        0xfcb8c467d33cd0ab1adb038fc9ec16c15b0d0fcd1f7130e14c8d9d0aa03e6af8
+
+----------------------------------------------------------------------
+7.  THE %5 -> %6 MIGRATION, RUN LIVE
+
+  A populated %5 ledger (the committed tree at b63d0d9, filled by that
+  version's own escrow-proof, ALL PASS) was upgraded IN PLACE by
+  committing this tree over it:
+
+    gall: bumped %fhlo-escrow
+
+  The figures before and after, by -fhlo!scry-dump, were IDENTICAL:
+
+    "status      ~ seq=69 sandbox=%.y top-up=%.y"
+    "genesis     26467541648250000000000000000000"
+    "total-in    800000000000000000000"
+    "custody     26467541648780000000000000000000"
+    "withdrawn   270000000000000000000"
+    "wallets     26467541648250000000000000000000 / 10000000000000000000000"
+    "invariants  i1=%.y i2=%.y i3=%.y"
+    "vault       41 receipts"
+    "badges      5"
+    "links       4 linked, 2 active"
+    "signer      ~ chain=11155111 issued=1"
+    "reserve     1953145650000000000000000000 ok=%.y sold=4"
+    "accounts    0wmnxnC.E5e4a.t0003.w32UZ.wK6Wt.sdn47.Q5kcw.WM-tL.u000l.06-67.LrmlA.-0Y71.xu0Hs.SI527.t2JXQ.Io000.C0dYc.fpGU4.v~~PZ.NI1jw.HJHrs.fb9Zp.Jv000.ao0SN.LrT0J.s6ZOp.79Fon.U0HQq.GcO-1.A-qHt.xQIxd.ty000.rw3pn.pOpnd.BsHM2.Iec7k.o1oLk.mY000.906Te.X2Vcz.gWdbK.f05qc.8H78M.i9W00.00M1I.6RUDU.o3pGU.4H1jw.HJI5c.B2000.9w303.1IRsD.2JueL.5H680.00707.1Ju9~.Y3eTd.b8TcH.wmJz2.XIbAO.d3EQK.U-05s.lbglo.Wunha.Ugg00.1k0oo.80f0V.cHOMJ.zw-0l"
+    "allow       0w2"
+
+  diff of the two runs: no difference at all -- every balance, the
+  allow-list, the journal's sequence, the vault's 41 receipts, the five
+  badges, the four links and the reserve all survived.  Then on the
+  migrated pier: 137 test arms ok=%.y, escrow-proof ALL PASS,
+  reconcile-proof ALL PASS, deposit-credit-proof ALL PASS.
+
+  And the refusal proved too: a %5 ledger whose journal RECORDED a hold
+  is refused by name rather than guessed at --
+    fhlo-escrow-held-entry-cannot-be-migrated
+  The %held account lived for three hours in a sandbox, so no such
+  ledger exists; a zero %held key is dropped, and FHLO still sitting in
+  one stops the load.
+
+----------------------------------------------------------------------
+8.  SEPOLIA: ONE COMPILE TRY, REFUSED, PARKED
+
+  solc 0.9.0+commit.e1c1dafd.Emscripten.clang, @openzeppelin/contracts 5.6.1
+  on contracts/FhloWithdrawal.sol:
+
+    ERROR: ParserError: Source file requires different compiler version
+    (current compiler is 0.9.0+commit.e1c1dafd.Emscripten.clang)
+    RESULT: no contract produced
+
+  The contract pins pragma solidity 0.8.24.  Per the brief there was NO
+  workaround: no other compiler was fetched, nothing was deployed, and
+  the signer still has 0 ETH.
+
+----------------------------------------------------------------------
+9.  MEMORY AND HOUSEKEEPING
+
+  boot            2,912 MB available (floor 2,500)
+  during the run  guard: available 2,694 MB (floor 1,000), swap 893 MB,
+                  +244 MB since baseline (max 500)
+
+  Two local fake JSON-RPC nodes answered every POST with one 32-byte
+  word: 127.0.0.1:8731 (twelve) and 127.0.0.1:8732 (the genesis figure,
+  started under timeout so it ends by itself).  Nothing else about
+  Ethereum was faked, and both were read by the same ++read-word the
+  unit tests pin against ethers.

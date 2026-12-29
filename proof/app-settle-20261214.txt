@@ -1,0 +1,143 @@
+AN APP SETTLES INSIDE ITSELF -- proved on a fake ~zod
+14 December 2026.  Branch kernel-split, state %9.  Fake ships only; no live
+ship was touched, no chain was reached, and no key left the server.
+
+WHAT WAS ASKED
+  Make Fhloston Paradise take balances from the minting star's escrow and
+  settle at tables: buy-in, hand-by-hand settlement from a listed host, the
+  cover charge and the move-out of the s183 slot design -- built on the kernel
+  line's generic move arms or in Paradise, NEVER by re-applying patch 0001
+  into the kernel.  Rule 30's split stands.
+
+1. WHY THE KERNEL NEEDED A NEW ARM AT ALL
+  A game's outcome moves value between the holders inside the game.  Before
+  today the ledger had no arm that could do that.  Its only ship-to-ship arms
+  are %receipt and %transfer, and rule 15 as Mike settled it on 13 December
+  makes both PURCHASES: the payee is a vendor, the payee signs, and
+  ++payee-why refuses a moon outright because a moon may never sell.  None of
+  it fits a payout.  A winner sells nothing, a winner may be a moon, and a
+  hand has no price -- and asking a winner's wallet to sign its winnings
+  would undo §20 the same day it was written: no wallet is needed to play.
+
+  The s183 branch solved this with %buy-in and %hand-result INSIDE the kernel
+  agent, which is exactly what rule 30 forbids.  So its RULES were kept and
+  its poker vocabulary was not.
+
+2. WHAT WAS BUILT ON THE KERNEL LINE
+  %app-settle app id lines fee -- deliberately generic.  The kernel knows
+  nothing of tables, hands or seats; a game, a tournament or a market settles
+  through the same arm.
+    * lines    each debits one holder's app account and credits another's, so
+               a settlement conserves by construction
+    * fee      the app's own charge, which moves to the ACCOUNT OF THE AGENT
+               THAT RUNS THE APP, inside the same app.  A separate field from
+               the lines so a charge cannot be dressed up as a payout to a
+               third party: a fee can only ever be paid to the house.
+    * id       taken once, for ever.  The same hand, round or trade can never
+               be settled twice.  Same guard a receipt's id gets.
+  AUTHORIZATION is the poke of the app's LISTED AGENT.  ++act's role table
+  asks for [%app-agent app] and the allow-list answers, exactly as it does
+  for %move-out and %receipt.  No signature is asked for and none would mean
+  anything.
+  THE BOUND, since the kernel cannot judge fairness and does not pretend to:
+  every line is [%app app _] to [%app app _] and every fee ends in the same
+  app, so a settlement cannot reach a %player account, another app's holders,
+  or outside custody.  ++legs-why refuses the rest by kind.  A holder's way
+  out is %move-out, which returns the WHOLE balance (rule 27).
+  AND A VIEW: /app/[app] pushes an app-view -- the app, the ledger's sequence
+  number, and what each holder has -- to that app's listed agent and nobody
+  else, on every change to the app's accounts; /x/app/[app] answers the same
+  thing for an agent that was not listening.  Paradise runs on another ship
+  and cannot scry this ledger, so it has to be told.
+
+3. THE COVER CHARGE CANNOT GO TO THE RESERVE -- AND THE INVARIANTS SAID SO
+  The slot design of 7 December sent a table's cover charge to the RESERVE,
+  reasoning that FHLO belongs in the auction pool and the LLC's revenue is
+  stablecoins.  Written that way, THE FIRST SETTLEMENT THIS ARM EVER MADE
+  HALTED THE LEDGER:
+
+      %fhlo-escrow: HALTED: invariant failed: I3 reserve
+
+  I3 pins the reserve to the genesis reserve less 6,162 for each lot sold
+  (rule 17), so ANY credit to it is a failed invariant.  ++commit refused the
+  kernel's own new arm and halted rather than let the figures drift.  That is
+  the invariants working exactly as intended, on the first day they had
+  something new to catch, and it is the best evidence this proof carries that
+  they are load-bearing and not decoration.
+
+  So the charge goes to the house as a holder inside the app.  The money is
+  still in escrow, still inside the app, and still leaves only by %move-out.
+  Sending it to the reserve would mean giving I3 a fees term --
+  rv = genesis-reserve - lots x 6,162 + fees -- which weakens the one
+  invariant that pins the founder's reserve.  THAT IS MIKE'S CALL, not this
+  arm's, and until he makes it the kernel keeps the exact invariant.
+  Check 1 now asserts the reserve is UNCHANGED by a settlement that charges.
+
+4. WHAT WAS PROVED (ted/app-settle-proof.hoon, I1-I3 after every check)
+    setup   two planets claim 6,162 each; one grants 40 to its own moon
+            FIRST, because a move into an app takes the WHOLE balance
+            (rule 27) and a planet already at the table has nothing left to
+            grant -- which the proof found the hard way
+    1       value moves inside the app; the charge is the house's and the
+            reserve is untouched; the entry is journalled as its own kind
+            and its receipt is in the vault
+    2       the same id is refused the second time; a new id is a new
+            settlement, as a new hand would be
+    3       only the app's listed agent settles: an app whose agent this
+            ship is but which holds nobody reaches nothing, and %deny takes
+            the arm away with the role
+    4       nothing leaves the app: more than a holder has, a charge bigger
+            than the holder's balance, a settlement that moves nothing, a
+            ship settling with itself, and a ship that is in no app at all
+            are all refused
+    5       A MOON MAY WIN.  ++payee-why forbids a moon being PAID, because
+            a moon may never sell; a moon may play, and winning is not
+            selling.  The moon moves its own granted balance in, wins a
+            settlement, pays a charge and loses one
+    6       the app's agent sees its own holders and only those: four in
+            %demo, nothing for a ship in no app, nothing for the other app
+            this ship also runs
+    7       what is left comes back whole, and the view forgets a holder
+            with nothing in it
+  Plus six unit tests on ++settle-why, including the one that puts
+  settle-why and payee-why side by side on the same moon.
+
+5. THE RUN (tools/audit-run.sh, one command, 21:20-21:33 UTC)
+    A. sur, lib and the four agents compile            PASS
+    B. the running ship's desk is this checkout        PASS
+    the unit tests                                     PASS  ok=%.y, 202 arms
+    escrow-proof                                       PASS  ALL PASS, 29
+    app-settle-proof                                   PASS  ALL PASS, 7
+    deposit-credit-proof                               PASS
+    go-live-proof                                      PASS
+    hold-proof                                         PASS
+    permit-proof                                       PASS
+    backup-restore-proof                               PASS  4,282 plain,
+                                                             4,304 sealed
+    reconcile-proof                                    PASS
+    scry-dump                                          PASS
+    go-live-proof, GO-LIVE build                       PASS
+    AUDIT RUN: ALL PASS
+  No state version was added: %9 stands, because the `used` set and the
+  vault already carry everything the new arm needs.
+
+6. THREE MISTAKES OF MINE, FOR THE NEXT PERSON
+  * A ;< INSIDE A %- all BLOCK takes the OUTER strand's type.  Two checks
+    read a figure before asserting on it, and both had to become arms with
+    their own `m` (++k1, ++k7).  The error is a nest-fail naming
+    [%done value=[#t q=*]] against [%done value=k=?(%.y %.n) why=""].
+  * THE VAULT FILES A RECEIPT UNDER THE ID WITHOUT THE APP PREFIX.
+    ++key-id strips it: the settlement's key is 'demo/s1' and its receipt's
+    id is 's1'.
+  * A MOVE INTO AN APP TAKES THE WHOLE BALANCE, so setup order matters: a
+    grant has to come before its planet sits down.
+
+7. WHAT IS NOT DONE
+  * PARADISE'S OWN HALF IS NOT PROVED.  The escrow end is finished and
+    proved; Fhloston's end (app/fhloston-ledger, app/fhloston-player, the
+    bridge types) is written on core's branch paradise-escrow-bridge and has
+    NOT been compiled or run, and proving it needs two fake ships at once.
+  * NO GAME HOST SENDS A HAND YET.  A host summarises a session, not a hand,
+    so the last mile is a per-hand summary from the game desk through the
+    Lobby.  Fhloston Poker's desk is out of bounds for this work and Chemin
+    de Fer's is another repo.

@@ -1,0 +1,70 @@
+Unclaimed airdrop backing is owed, not surplus: proof record, 27 December 2026
+Code: commit 1247ef9, branch backing-guard (off reserve-auction 7f38b82). The ledger's own code did not change.
+Nothing was sent to any chain and no real ship was used.
+
+1. tools/backing-eval.py on the real agent, off-ship (run again by itself on the same code; the audit's log does not
+   keep this part's lines):
+
+-- 1. the backing nobody has claimed
+PASS  four claims, the rest unclaimed: W1 holds the whole pool, and claimed + unclaimed + reserve is owed
+PASS  1,000,000 FHLO stolen, 40 times everything claimed: FROZEN
+PASS  one base unit stolen: FROZEN
+PASS  half of W1 stolen: FROZEN
+PASS  all the unclaimed backing stolen, every claimed token still there: FROZEN
+PASS  W1 emptied: FROZEN
+PASS  nobody has claimed at all: the whole pool is owed
+PASS  and 1,000,000 stolen: FROZEN
+-- 2. the exact-permit exemption
+PASS  low by exactly one paid permit: no freeze
+PASS  one base unit more than the paid permit: FROZEN
+PASS  1,000,000 stolen beside a paid permit: FROZEN
+PASS  1,000,000 stolen beside a permit nobody used: FROZEN
+-- 3. withdrawals booked out, and re-deposits
+PASS  100 booked out: that much less is owed, no freeze
+PASS  then one base unit stolen: FROZEN
+PASS  40 of it put back: that much more is owed, no freeze
+PASS  then one base unit stolen: FROZEN
+-- 4. the only surplus there is
+PASS  100 sent in by mistake: W1 holds 100 more than is owed
+PASS  those 100 go: a notice, no freeze, and nothing owed is missing
+PASS  one base unit more: FROZEN
+ALL PASS
+
+2. The same test on a copy broken on purpose (++custody leaving out the Airdrop Pool, so unclaimed backing is not
+   owed): 11 FAILED. The thefts from W1 pass there without a freeze.
+
+3. A scratch probe, not part of the audit. A lot sale moves 6,162 FHLO from the reserve (W2) to W1:
+   W1 read first, then W2:            open, open
+   W2 read first:                     FROZEN (I2 solvency), with nothing missing   <- a false alarm, NOT changed
+   the 6,162 stolen from W1 as it arrives: open at the W1 reading, FROZEN at the W2 reading
+   A new ledger that reads W1 before the reserve has ever been read: FROZEN
+
+4. The full audit, tools/audit-run.sh. Run 1 passed its ten off-ship parts and then did not boot a ship: 2,468 MB of
+   memory was available and the floor is 2,500. Run 2, all of it, on a fresh fake ~zod booted by hand with the same
+   rig commands just before (so there is no line for part D; the ship was shut down and removed afterwards):
+
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. backing-eval
+PASS  A. top-up-read-eval
+PASS  B. the running ship's desk is this checkout
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+AUDIT RUN: ALL PASS

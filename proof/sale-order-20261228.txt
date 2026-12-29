@@ -1,0 +1,172 @@
+A lot sale no longer freezes the ledger: proof record, 28 December 2026
+Code: commit 1702313, branch sale-order (off backing-guard dae9b78). Nothing was sent to any chain and no real ship was
+used. Rule: DESIGN section 33. Decision: entry 33.
+
+1. The full audit, tools/audit-run.sh, on a fresh fake ~zod. The ship was booted by hand first, so the audit says it used
+   a running ship; it was shut down and removed afterwards.
+
+---------- SUMMARY ----------
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. backing-eval
+PASS  A. sale-order-eval
+PASS  A. top-up-read-eval
+PASS  B. the running ship's desk is this checkout
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+AUDIT RUN: ALL PASS
+
+2. tools/sale-order-eval.py on the real agent, off-ship:
+
+-- 1. an honest sale, in whatever order the readings come
+PASS  the reserve's new figure comes first: no freeze, and it is not taken in yet
+PASS  W1's figure is from before the sale: still no freeze, and W1 is asked again
+PASS  W1 has the lot: both figures are taken in, and the reserve is asked once more
+PASS  which agrees, and nothing more is asked
+PASS  and an hour later both agree
+PASS  W1's figure already has the lot: one reading is enough
+PASS  W1 first, then the reserve: taken in at once, as before
+PASS  W1 first, but from before the sale: the reserve waits and W1 is asked again
+PASS  and both are taken in
+PASS  a person asks about the reserve alone: the ledger asks about W1 by itself
+PASS  and both are taken in
+PASS  eight lots, five of them in W1's older figure: it waits
+PASS  and all eight are taken in
+PASS  a stranger's dust in the reserve cannot make a sale freeze
+PASS  a second sale while it waits: the reading that was out may be too old, so W1 is asked again
+PASS  and both sales are taken in
+-- 2. stolen from the reserve
+PASS  exactly one lot: FROZEN once W1 has been read again
+PASS  one base unit: FROZEN once W1 has been read again
+PASS  1,000,000 FHLO: FROZEN once W1 has been read again
+PASS  all of it: FROZEN once W1 has been read again
+PASS  one base unit beside an honest sale: FROZEN once W1 has been read again
+-- 3. stolen from W1 during a sale
+PASS  the lot stolen as it arrives: FROZEN
+PASS  one base unit of it: FROZEN
+PASS  1,000,000 FHLO: FROZEN
+PASS  one base unit with no sale at all: FROZEN at once
+PASS  one base unit while the reserve waits: FROZEN at once
+PASS  a lot stolen, and another lot sold in the seconds between the two readings: not seen yet, but the reserve is asked once more
+PASS  and that finds it: FROZEN
+-- 4. a sale and a permit together
+PASS  a paid permit explains its own amount, the sale the rest: no freeze
+PASS  one base unit more is gone: FROZEN
+PASS  a lot is gone and the only permit is unused: FROZEN
+-- 5. nodes that cannot be read
+PASS  W1 cannot be read: it waits, and does not ask without end
+PASS  the next hour it can: both are taken in
+PASS  a theft, and W1 still cannot be read an hour later: it waits
+PASS  two hours after the first sign of it: FROZEN without W1
+PASS  the reserve itself cannot be read: nothing changes
+PASS  a figure that was wrong and is right again: nothing waits any more
+PASS  W1 has never been read, so it cannot be asked: FROZEN at once, as before
+-- 6. nothing is signed while it waits
+PASS  a ledger with no hold refuses the request
+PASS  and takes it once W1 has been read
+PASS  a hold that runs out meanwhile: no permit yet
+PASS  signed at the next try
+-- 7. a top-up and a sale in one reading
+PASS  the lot is taken in and the top-up is credited
+ALL PASS
+
+3. tools/backing-eval.py, off-ship (thefts still freeze):
+
+-- 1. the backing nobody has claimed
+PASS  four claims, the rest unclaimed: W1 holds the whole pool, and claimed + unclaimed + reserve is owed
+PASS  1,000,000 FHLO stolen, 40 times everything claimed: FROZEN
+PASS  one base unit stolen: FROZEN
+PASS  half of W1 stolen: FROZEN
+PASS  all the unclaimed backing stolen, every claimed token still there: FROZEN
+PASS  W1 emptied: FROZEN
+PASS  nobody has claimed at all: the whole pool is owed
+PASS  and 1,000,000 stolen: FROZEN
+-- 2. the exact-permit exemption
+PASS  low by exactly one paid permit: no freeze
+PASS  one base unit more than the paid permit: FROZEN
+PASS  1,000,000 stolen beside a paid permit: FROZEN
+PASS  1,000,000 stolen beside a permit nobody used: FROZEN
+-- 3. withdrawals booked out, and re-deposits
+PASS  100 booked out: that much less is owed, no freeze
+PASS  then one base unit stolen: FROZEN
+PASS  40 of it put back: that much more is owed, no freeze
+PASS  then one base unit stolen: FROZEN
+-- 4. the only surplus there is
+PASS  100 sent in by mistake: W1 holds 100 more than is owed
+PASS  those 100 go: a notice, no freeze, and nothing owed is missing
+PASS  one base unit more: FROZEN
+ALL PASS
+
+4. The control: the same test on the ledger as it was before this change. This was the test's version before the last
+   checks were added (the reserve read once more). FAIL means the old code does not do what the check asks: every honest
+   sale where the reserve's figure comes first freezes there.
+
+-- 1. an honest sale, in whatever order the readings come
+FAIL  the reserve's new figure comes first: no freeze, and it is not taken in yet   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=2 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  W1's figure is from before the sale: still no freeze, and W1 is asked again   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  W1 has the lot: both figures are taken in   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  and an hour later both agree   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  W1's figure already has the lot: one reading is enough   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+PASS  W1 first, then the reserve: taken in at once, as before
+FAIL  W1 first, but from before the sale: the reserve waits and W1 is asked again   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  and both are taken in   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  a person asks about the reserve alone: the ledger asks about W1 by itself   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  and both are taken in   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  eight lots, five of them in W1's older figure: it waits   got TAKEN FROZEN w1=26465588508762000000000000000000 w2=1953121002000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  and all eight are taken in   got TAKEN FROZEN w1=26465588508762000000000000000000 w2=1953121002000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  a stranger's dust in the reserve cannot make a sale freeze   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000001 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  a second sale while it waits: the reading that was out may be too old, so W1 is asked again   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953157974000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  and both sales are taken in   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953157974000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+-- 2. stolen from the reserve
+PASS  exactly one lot: FROZEN once W1 has been read again
+PASS  one base unit: FROZEN once W1 has been read again
+PASS  1,000,000 FHLO: FROZEN once W1 has been read again
+PASS  all of it: FROZEN once W1 has been read again
+PASS  one base unit beside an honest sale: FROZEN once W1 has been read again
+-- 3. stolen from W1 during a sale
+PASS  the lot stolen as it arrives: FROZEN
+PASS  one base unit of it: FROZEN
+PASS  1,000,000 FHLO: FROZEN
+PASS  one base unit with no sale at all: FROZEN at once
+PASS  one base unit while the reserve waits: FROZEN at once
+FAIL  a lot stolen, and another lot sold in the seconds between the two readings: hidden for this check   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+PASS  and FROZEN at the next
+-- 4. a sale and a permit together
+FAIL  a paid permit explains its own amount, the sale the rest: no freeze   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=1 bal=6062000000000000000000
+PASS  one base unit more is gone: FROZEN
+PASS  a lot is gone and the only permit is unused: FROZEN
+-- 5. nodes that cannot be read
+FAIL  W1 cannot be read: it waits, and does not ask without end   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  the next hour it can: both are taken in   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+FAIL  a theft, and W1 still cannot be read an hour later: it waits   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+PASS  two hours after the first sign of it: FROZEN without W1
+PASS  the reserve itself cannot be read: nothing changes
+FAIL  a figure that was wrong and is right again: nothing waits any more   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=2 asksp=0 permits=0 bal=6162000000000000000000
+PASS  W1 has never been read, so it cannot be asked: FROZEN at once, as before
+-- 6. nothing is signed while it waits
+FAIL  a ledger with no hold refuses the request   got REFUSED %fhlo-escrow: refused: ledger is halted ; 
+FAIL  and takes it once W1 has been read   got REFUSED %fhlo-escrow: refused: ledger is halted ; 
+FAIL  a hold that runs out meanwhile: no permit yet   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=2 asksp=0 permits=0 bal=6062000000000000000000
+FAIL  signed at the next try   got TAKEN FROZEN w1=26465588477952000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6062000000000000000000
+-- 7. a top-up and a sale in one reading
+FAIL  the lot is taken in and the top-up is credited   got TAKEN FROZEN w1=26465588478052000000000000000000 w2=1953164136000000000000000000 waits=0 asksw1=0 asksp=0 permits=0 bal=6162000000000000000000
+25 FAILED
+
+Not proved here: a real lot sale on a chain with a running ledger reading it.

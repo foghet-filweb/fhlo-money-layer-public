@@ -1,0 +1,50 @@
+RED-TEAM FINDING 7: THE BUY-IN CAP -- 17 December 2026 (decided by Mike, 17 December)
+=====================================================================================
+
+Finding: `%app-settle` lines and fees could drain a player's whole moved-in balance on the
+listed app's word.  Mike's decision: when a player moves tokens into an app with %move-in, they
+set a cap, and that app's %app-settle can move at most that cap out of the player's balance for
+the session.  Per-hand settlement otherwise stays as it is.
+
+WHAT WAS BUILT (fhlo-escrow, kernel-split)
+- sur: `+$buy-in [cap out in]`; `%move-in` and the sandbox `%test-move-in` carry `cap=@ud`;
+  state %11 -> %12 adds `buy-ins=(map [@tas ship] buy-in)`; scry type `buy-in-view`.
+- lib (pure): `++buy-in-left`, `++buy-in-add`, `++buy-in-end`, `++buy-in-carry`,
+  `++buy-in-settle`.
+- agent: %move-in records the cap on the same entry; %move-out ends the session; %move-between
+  carries only what was still allowed into the other app; %app-settle runs `++buy-in-settle`
+  after the id check and before ++commit, so a refused settlement takes no id.
+  Scry `/x/buy-in/[app]/[ship]` -> [cap out in left], for an app to read before it deals.
+- `++from-11`: every holder already inside an app comes forward with a cap equal to its
+  balance there -- exactly what it was exposed to before; nothing changes until it moves out.
+
+THE RULE, PRECISELY
+- The cap is NET: a settlement is refused if it would make (taken out) > (paid in) + cap for
+  any holder it names.  Winnings may be lost again; nothing beyond them and the cap.
+- Fees count as taken out of the payer and paid in to the house (the agent).  A holder that never
+  moved in (the house) has cap 0: it can pay back what settlements paid it, no more.
+- Judged over the whole settlement, so the order of its lines cannot matter.
+- A second %move-in in one session ADDS its cap and never lowers it.  Why: a player who could
+  lower a cap mid-hand could set it to what it had already lost and have the losing
+  settlement refused.
+
+DELIBERATE LIMITS (written down, not hidden)
+- %receipt / %transfer (vendor-signed purchases) are NOT counted against the cap: the decision
+  named %app-settle only, and receipts carry their own signature.  Mike's call if they should.
+- A game must not let a player bet past `left` -- a settlement over the cap is refused, and the
+  game then has a hand it cannot settle.  The scry is there so it never builds one.
+- BREAKING SHAPE: `[%move-in app who]` is now `[%move-in app who cap]`.  Core's
+  `sur/fhlo-bridge.hoon` (and the copies in chemin-repo and roulette-repo, and
+  app/fhloston-player.hoon, app/fhlo-adapter.hoon) still send the old shape and will be
+  refused until re-synced.  NOT done here: those repos were outside this brief.
+
+PROOF
+- tools/withdraw-eval.py: 17 new checks under "FINDING 7" (no ship).
+- desk/ted/app-settle-proof.hoon check 8 (fake ship): past the cap refused with the words,
+  inside it taken, a refused id not burned, fee counted, winnings re-losable and no further,
+  another player untouched, move-out ends it.  Check 3's expected words changed: p1 never
+  moved into %other, so it is now refused for the cap before the balance is read.
+- All other proofs' moves carry `nocap` (10^40) so every earlier check reads the ledger it
+  expects.
+- The fake-ship run is OWED with item 1's audit-run (memory).  See the handoff in
+  /path/to/fhloston-proven.md for what passed without a ship.

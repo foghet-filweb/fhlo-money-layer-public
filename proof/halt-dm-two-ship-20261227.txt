@@ -1,0 +1,82 @@
+A halted ship gets a Tlon DM from the host: proof record, 27 December 2026
+Code: commit 4dd3b04, branch reserve-auction. Fake ships only. No chain, no real ship.
+
+1. tools/halt-dm-two-ship.sh, ~zod (the host) and ~sampel-marwes (the player), both running the whole Tlon app a fresh
+   fake ship boots with. 21 of 22 checks pass, and every check of a halt, a DM or a dojo line is among them.
+
+   THE ONE FAILURE is a check of the rig, not of the ledger: "2 the host's Tlon is back". It asked at a moment ten
+   seconds past, and gall answers only for the present, so the dojo refused the question. The three DMs that ~zod's Tlon
+   sent afterwards show that it was back. The check is corrected in the commit that holds this record and was NOT RUN
+   AGAIN: it had failed three runs, each time for a fault in the check.
+
+---------- RESULTS ----------
+PASS  the player reaches the host
+PASS  Tlon runs on the host
+PASS  Tlon runs on the player
+PASS  1 the host's Tlon is off
+PASS  setup: the player holds a balance and may withdraw
+PASS  1 ask for a withdrawal
+PASS  1 a halt is taken with no Tlon
+PASS  1 and the host's dojo says no DM went
+PASS  1 the player's dojo has its line
+FAIL  2 the host's Tlon is back
+PASS  2 ask for a withdrawal
+PASS  2 a single halt
+PASS  2 exactly one DM, from the host: a withdrawal halted for review
+PASS  2 the player's dojo has its line
+PASS  3 ask for two
+PASS  3 a batch halt of all that wait
+PASS  3 one more DM, for both
+PASS  3 the player's dojo has its line
+PASS  4 ask for two
+PASS  4 a batch halt by a list of ids
+PASS  4 one more DM, for both
+PASS  4 the player's dojo has its line
+HALT DM TWO-SHIP: FAIL
+
+   What the player's own Tlon held at the end (newest first), all from ~zod:
+     DM from ~zod: FHLO escrow: a person has halted 2 withdrawals of yours for review, ~sampel-marwes: e (5 FHLO) d (5 FHLO).  No permit will be signed while it is halted.  The balance is still yours.  Reason: by list
+     DM from ~zod: FHLO escrow: a person has halted 2 withdrawals of yours for review, ~sampel-marwes: b (5 FHLO) c (5 FHLO).  No permit will be signed while it is halted.  The balance is still yours.  Reason: batch
+     DM from ~zod: FHLO escrow: a person has halted a withdrawal of yours for review, ~sampel-marwes: a (5 FHLO).  No permit will be signed while it is halted.  The balance is still yours.  Reason: single
+
+   What the player's dojo printed, one line for each halt (the first is the halt made while the host's Tlon was off):
+     < ~zod: FHLO escrow: a person halted a withdrawal of yours for review. The balance is still yours.
+     < ~zod: FHLO escrow: a person halted a withdrawal of yours for review. The balance is still yours.
+     < ~zod: FHLO escrow: a person halted 2 withdrawals of yours for review. The balance is still yours.
+     < ~zod: FHLO escrow: a person halted 2 withdrawals of yours for review. The balance is still yours.
+
+2. FOUND on the way: the dojo line never worked. The run before this one, with the old text, printed only this:
+     < ~zod: [hash=0x605a.74d4 size=190]
+   Urbit's |hi shows a hash for anything over 100 bytes (pkg/arvo/lib/hood/helm.hoon, ++poke-hi). The line is short now.
+
+3. tools/auto-sign-eval.py, off-ship: 69 checks, ALL PASS. It covers what one halt sends: the notice, the dojo line, the DM;
+   and that a refused halt, a release or anything else sends no DM.
+
+4. tools/audit-run.sh, the full audit on a fresh fake ~zod, same commit:
+
+---------- SUMMARY ----------
+PASS  A. sur, lib and the four agents compile
+PASS  A. withdraw-eval
+PASS  A. top-up-eval
+PASS  A. confirm-eval
+PASS  A. grant-eval
+PASS  A. auction-eval
+PASS  A. auto-sign-eval
+PASS  A. reconcile-eval
+PASS  A. top-up-read-eval
+PASS  B. the desk is built and the four agents are booted
+PASS  the unit tests
+PASS  escrow-proof
+PASS  app-settle-proof
+PASS  deposit-credit-proof
+PASS  go-live-proof
+PASS  hold-proof
+PASS  confirm-proof
+PASS  permit-proof
+PASS  backup-restore-proof (arm, dump, seal, restore, check)
+PASS  reconcile-proof
+PASS  lot-collect-proof
+PASS  scry-dump (every read path answers)
+PASS  go-live-proof, GO-LIVE build
+PASS  D. ship down, pier gone, lock free
+AUDIT RUN: ALL PASS

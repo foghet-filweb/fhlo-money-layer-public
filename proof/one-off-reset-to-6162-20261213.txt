@@ -1,0 +1,225 @@
+FHLO escrow -- the one-off reset of every ship to 6,162 FHLO
+13 December 2026, on FAKE ~zod only (pier /tmp/money-fakes/zod), branch
+kernel-split.  No real ship, no deploy; main untouched at 0776fa0; every
+switch that starts off is still off.
+
+WHAT WAS DONE, AND WHAT WAS NOT
+
+  Mike asked for a one-time reset of every ship's balance to 6,162 with a
+  signed receipt in the vault, as a one-off script or a single admin
+  action, and for NO standing restore-into-live command in the code.
+
+  So the kernel was not touched.  Nothing was added to the agent, and the
+  script below was copied into the sandbox pier, run once, and went away
+  with the pier; only its text and this output are kept.  It uses two
+  things the kernel already had:
+
+    %reset          one admin action: the escrow back to genesis, empty of
+                    every balance, lock and receipt.  That is also Mike's
+                    "restore only into a new, empty escrow".
+    %claim-airdrop  each ship's own claim, which moves exactly
+                    ++claim-amt -- 6,162 FHLO (app/fhlo-escrow.hoon:30) --
+                    out of the airdrop pool to [%player who], once per
+                    ship, journalled, with its receipt in the vault.
+
+  No balance was written by hand, nothing was minted, and I1/I2/I3 held
+  after every step.
+
+THE RUN
+
+  -fhlo!one-off-reset
+    "reset: the escrow is empty, back to genesis"
+    "claimed: every ship took its 6,162"
+    "PASS  every ship reads 6,162 FHLO, each with a SIGNED receipt in the vault"
+    "cleanup: the sandbox signer is unset"
+    "ALL PASS"
+
+  Read back afterwards by a separate thread, so the proof does not come
+  from the script that did the work:
+
+    ~sampel-palnet  6162 FHLO  (6162000000000000000000 base units)
+    ~sampel-marper  6162 FHLO  (6162000000000000000000 base units)
+    ~marzod         6162 FHLO  (6162000000000000000000 base units)
+    airdrop-pool    26465588459466 FHLO
+    claim receipts  3, signed: ~[%.y %.y %.y]
+    receipt keys    <|~sampel-palnet ~sampel-marper ~marzod|>
+
+  And the ledger as a whole (-fhlo!scry-dump):
+
+    status      ~ seq=6 sandbox=%.y top-up=%.n
+    genesis     26467541648250000000000000000000
+    total-in    0
+    custody     26467541648250000000000000000000
+    withdrawn   0
+    wallets     26467541648250000000000000000000 / 0
+    invariants  i1=%.y i2=%.y i3=%.y
+    vault       3 receipts
+
+  A moon was refused a claim and still reads 0, which is rule 15: a moon's
+  tokens come from its planet's grant, never from the airdrop.
+
+  The receipts are signed because a throwaway sandbox signer, derived from
+  the clock and held in no file, was set for the run and unset after it.
+  On a real ledger the signer is the one Mike decides on (permit point 9),
+  and %set-withdrawal-signer is refused outside a sandbox in any case.
+
+MEMORY
+
+  boot      2,818 MB available (floor 2,500)
+  during    2,781 MB available, swap 1,015 MB
+
+THE SCRIPT, VERBATIM (not in the desk, not in the agent)
+
+    ::  ted/one-off-reset: a ONE-OFF, run by hand on a FAKE SHIP, to put every
+    ::  ship on the test escrow back to 6,162 FHLO with a signed receipt in
+    ::  the vault (Mike, 13 December 2026).
+    ::
+    ::    -fhlo!one-off-reset
+    ::
+    ::  It is deliberately NOT part of the kernel and NOT in the repo's desk:
+    ::  Mike's instruction was a one-off script and *no standing
+    ::  restore-into-live command*, so this file is copied into a sandbox
+    ::  pier, run once, and goes away with the pier.  Its text is kept in
+    ::  proof/ so it can be read afterwards.
+    ::
+    ::  It adds no arm to the ledger and uses nothing the kernel did not
+    ::  already have: %reset empties the escrow back to genesis (Mike: "restore
+    ::  only into a new, empty escrow"), and then each ship's own
+    ::  %claim-airdrop moves exactly ++claim-amt -- 6,162 FHLO -- out of the
+    ::  airdrop pool, journalled, with its receipt in the vault.  Nothing is
+    ::  minted and no balance is written by hand.
+    ::
+    /-  spider, *fhlo-escrow
+    /+  *strandio, *fhlo-escrow
+    =,  strand=strand:spider
+    |%
+    +$  res  [ok=? why=tape]
+    ++  rm    (strand ,res)
+    ++  one   ^~((pow 10 18))
+    ++  six   ^~((mul 6.162 (pow 10 18)))
+    ::  the ships on this test escrow
+    ++  folk  `(list ship)`~[~sampel-palnet ~sampel-marper ~marzod]
+    ::  and one that may never have a balance at all
+    ++  moon  `@p`(add `@`~sampel-palnet (bex 32))
+    ++  roles
+      ^-  (set role)
+      %-  silt
+      ^-  (list role)
+      ~[%airdrop %top-up %withdrawal %deposit %grant %auction %auction-pay]
+    ++  pass  `res`[& ~]
+    ++  fail  |=(why=tape `res`[| why])
+    ::
+    ++  try
+      |=  =cage
+      =/  m  (strand ,(unit tang))
+      ^-  form:m
+      ;<  our=@p  bind:m  get-our
+      ;<  ~  bind:m
+        (send-raw-card %pass /one-off %agent [our %fhlo-escrow] %poke cage)
+      ^-  form:m
+      |=  tin=strand-input:strand
+      ?+  in.tin  `[%skip ~]
+          ~  `[%wait ~]
+          [~ %agent * %poke-ack *]
+        ?.  =(/one-off wire.u.in.tin)  `[%skip ~]
+        `[%done p.sign.u.in.tin]
+      ==
+    ::
+    ++  say  |=(t=tang ?~(t "no reason" ~(ram re i.t)))
+    ::
+    ++  expect
+      |=  [want-ack=? =cage]
+      =/  m  (strand ,res)
+      ^-  form:m
+      ;<  r=(unit tang)  bind:m  (try cage)
+      ?:  want-ack
+        ?~  r  (pure:m pass)
+        (pure:m (fail "unexpected refusal of %{(trip p.cage)}: {(say u.r)}"))
+      ?~  r  (pure:m (fail "%{(trip p.cage)} was accepted, expected refusal"))
+      (pure:m pass)
+    ::
+    ++  ok   |=(a=action (expect & %fhlo-escrow-action !>(a)))
+    ++  no   |=(a=action (expect | %fhlo-escrow-action !>(a)))
+    ++  aok  |=(a=admin (expect & %fhlo-escrow-admin !>(a)))
+    ::
+    ++  all
+      |=  fs=(list form:rm)
+      =/  m  (strand ,res)
+      ^-  form:m
+      ?~  fs  (pure:m pass)
+      ;<  r=res  bind:m  i.fs
+      ?.  ok.r  (pure:m r)
+      (all t.fs)
+    ::  one ship's balance, in whole FHLO
+    ++  reads
+      |=  [who=ship want=@ud]
+      =/  m  (strand ,res)
+      ^-  form:m
+      ;<  got=amount  bind:m
+        (scry amount /gx/fhlo-escrow/balance/player/[(scot %p who)]/noun)
+      ?:  =(want fhlo.got)  (pure:m pass)
+      (pure:m (fail "{(scow %p who)} reads {(a-co:co fhlo.got)} FHLO, wanted {(a-co:co want)}"))
+    ::  every claim receipt in the vault, and every one of them signed
+    ++  signed
+      |=  want=@ud
+      =/  m  (strand ,res)
+      ^-  form:m
+      ;<  rs=(list receipt)  bind:m
+        (scry (list receipt) /gx/fhlo-escrow/vault/kind/claim-airdrop/noun)
+      ?.  =(want (lent rs))
+        (pure:m (fail "{(a-co:co (lent rs))} claim receipts, wanted {(a-co:co want)}"))
+      ?:  (levy rs |=(r=receipt ?=(^ sig.r)))  (pure:m pass)
+      (pure:m (fail "a claim receipt in the vault carries NO signature"))
+    --
+    ::
+    ^-  thread:spider
+    |=  arg=vase
+    =/  m  (strand ,vase)
+    ^-  form:m
+    ;<  our=@p   bind:m  get-our
+    ;<  now=@da  bind:m  get-time
+    ::  a throwaway sandbox signer, made from the clock and kept in no file,
+    ::  so the receipts this writes are SIGNED receipts
+    =/  key  `@ux`(shax (jam ['fhlo one-off reset' now]))
+    ;<  r=res  bind:m
+      %-  all
+      :~  (aok [%allow our roles])
+          (aok [%set-withdrawal-signer `key])
+          ::  a new, empty escrow, which is the only thing Mike will restore
+          ::  into: every balance, lock and receipt gone, back to genesis
+          (aok [%reset ~])
+          (aok [%allow our roles])
+          (aok [%set-withdrawal-signer `key])
+      ==
+    ?.  ok.r
+      =/  line  "FAIL  setup: {why.r}"
+      %-  (slog leaf+line ~)
+      (pure:m !>(`wall`~[line]))
+    ;<  c=res  bind:m
+      %-  all
+      %+  turn  folk
+      |=(who=ship (ok [%claim-airdrop who &]))
+    ;<  v=res  bind:m
+      %-  all
+      %+  weld
+        ^-  (list form:rm)
+        %+  turn  folk
+        |=(who=ship (reads who 6.162))
+      ^-  (list form:rm)
+      :~  (signed (lent folk))
+          ::  a moon has no balance here and cannot be given one
+          (no [%claim-airdrop moon &])
+          (reads moon 0)
+      ==
+    ;<  d=res  bind:m  (aok [%set-withdrawal-signer ~])
+    =/  out=wall
+      :~  ?:(ok.r "reset: the escrow is empty, back to genesis" "FAIL  {why.r}")
+          ?:(ok.c "claimed: every ship took its 6,162" "FAIL  {why.c}")
+          ?:  ok.v
+            "PASS  every ship reads 6,162 FHLO, each with a SIGNED receipt in the vault"
+          "FAIL  {why.v}"
+          ?:(ok.d "cleanup: the sandbox signer is unset" "FAIL  {why.d}")
+          ?:(&(ok.r ok.c ok.v ok.d) "ALL PASS" "FAIL")
+      ==
+    %-  (slog (turn out |=(l=tape leaf+l)))
+    (pure:m !>(out))
